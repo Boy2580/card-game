@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SPIRE QUIZ DUEL — Card Battle Edition</title>
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --panel: #151b2b;
+      --panel-2: #1e273d;
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --line: rgba(148, 163, 184, 0.24);
+      --gold: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --cyan: #22d3ee;
+      --violet: #a855f7;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(168, 85, 247, 0.18), transparent 42%),
+        radial-gradient(circle at 80% 85%, rgba(16, 185, 129, 0.15), transparent 45%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, "Noto Sans Thai", sans-serif;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .app {
+      width: min(100vw, 960px);
+      height: min(100vh, 720px);
+      background: linear-gradient(180deg, #121828 0%, #0c101b 100%);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .top-hud {
+      padding: 10px 14px;
+      background: rgba(21, 27, 43, 0.95);
+      border-bottom: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    }
+    .hud-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px; font-weight: 700;
+    }
+    .hp-hearts { color: #fb7185; letter-spacing: 1px; }
+    .btn {
+      cursor: pointer; border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 10px; padding: 8px 14px;
+      font-family: inherit; font-weight: 800; font-size: 12px; color: #fff;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-emerald { background: linear-gradient(135deg, #10b981, #059669); }
+    .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #090d16; }
+    .btn-slate { background: linear-gradient(180deg, #273552, #1a2438); }
+    .btn-rose { background: linear-gradient(135deg, #f43f5e, #be123c); }
+
+    .stage {
+      flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+    }
+    .enemy-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border-radius: 14px;
+      background: linear-gradient(90deg, rgba(168,85,247,0.18), rgba(34,211,238,0.12));
+      border: 1px solid rgba(168,85,247,0.35);
+    }
+    .q-prompt { font-size: 15px; font-weight: 800; line-height: 1.45; }
+    .q-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+    .drop-zone {
+      min-height: 92px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 2px dashed rgba(34, 211, 238, 0.55);
+      background: rgba(15, 23, 42, 0.72);
+      display: flex; flex-direction: column; gap: 8px;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+    .drop-zone.drag-over {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.14);
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.25);
+    }
+    .drop-zone.fx-ok {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.26);
+      box-shadow: 0 0 32px rgba(16, 185, 129, 0.55);
+    }
+    .drop-zone.fx-bad {
+      border-color: var(--rose);
+      background: rgba(244, 63, 94, 0.26);
+      box-shadow: 0 0 32px rgba(244, 63, 94, 0.55);
+    }
+    .slot-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .slot-chip {
+      padding: 6px 10px; border-radius: 10px;
+      background: rgba(34, 211, 238, 0.16);
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+
+    .hand-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      position: relative;
+      padding: 12px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #1f2a44 0%, #141c2f 100%);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      cursor: grab;
+      display: flex; flex-direction: column; gap: 6px;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .card:hover { transform: translateY(-4px); border-color: var(--gold); box-shadow: 0 12px 24px rgba(0,0,0,0.45); }
+    .card.selected {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.45), 0 10px 22px rgba(16,185,129,0.22);
+      transform: translateY(-4px);
+    }
+    .card-art { font-size: 28px; text-align: center; }
+    .card-name { font-size: 13px; font-weight: 800; text-align: center; }
+    .card-tag {
+      align-self: center;
+      font-size: 10px; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16); color: var(--muted);
+    }
+
+    .action-bar {
+      display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    }
+    .feedback {
+      font-size: 13px; font-weight: 700; padding: 10px 12px; border-radius: 12px;
+      background: rgba(15, 23, 42, 0.8); border: 1px solid var(--line);
+    }
+    .feedback.ok { border-color: var(--emerald); color: #a7f3d0; }
+    .feedback.bad { border-color: var(--rose); color: #fecdd3; }
+
+    .overlay {
+      position: absolute; inset: 0; background: rgba(6, 9, 17, 0.85);
+      backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20;
+    }
+    .overlay.hidden { display: none; }
+    .modal {
+      width: 100%; max-width: 420px; padding: 18px; border-radius: 18px;
+      background: var(--panel); border: 1px solid rgba(245, 158, 11, 0.45);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .input {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--line); background: #0b101b; color: #fff; font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-hud">
+      <div class="hud-group">
+        <span class="pill" id="pName">BOY</span>
+        <span class="pill hp-hearts" id="pHp">♥♥♥♥♥ (5.0)</span>
+        <span class="pill" id="pScore">แต้ม: 0/10</span>
+        <span class="pill" id="pVolt">⚡ 0</span>
+      </div>
+      <div class="hud-group">
+        <span class="pill" id="rivalHud">RIVAL: ♥♥♥♥♥ | 0</span>
+        <span class="pill" id="roomBadge">OFFLINE</span>
+        <button class="btn btn-slate" id="btnLobby">ห้อง/โหมด</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="enemy-banner">
+        <div>
+          <div class="q-prompt" id="qPrompt">กำลังโหลดคำถาม...</div>
+          <div class="q-sub" id="qSub">ลากการ์ดลงช่องคำตอบ หรือคลิกเลือกการ์ด แล้วกด "จบเทิร์น"</div>
+        </div>
+        <span class="pill" id="pickBadge">เลือก 0/2</span>
+      </div>
+
+      <div class="drop-zone" id="dropZone">
+        <div style="font-size:12px; font-weight:800; color:var(--cyan);">
+          📥 โซนวางการ์ดคำตอบ (คลิกการ์ดในช่องนี้เพื่อเอาออกได้)
+        </div>
+        <div class="slot-row" id="slotRow"></div>
+      </div>
+
+      <div class="hand-grid" id="handGrid"></div>
+
+      <div class="feedback" id="feedback">พร้อมเล่น! ตอบถูกครบตามโจทย์จะฟื้นเลือด +0.5 หัวใจ (สูงสุด 5.0) และบวกแต้ม/ไฟฟ้า</div>
+
+      <div class="action-bar">
+        <button class="btn btn-slate" id="btnClearPick">ล้างการ์ดที่เลือก</button>
+        <button class="btn btn-emerald" id="btnEndTurn" style="padding:10px 20px; font-size:14px;">จบเทิร์น &amp; รีการ์ดใหม่</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="lobbyOverlay">
+      <div class="modal">
+        <h3 style="margin:0; color:var(--gold);">SPIRE QUIZ DUEL</h3>
+        <div style="font-size:12px; color:var(--muted); line-height:1.5;">
+          • แจกการ์ด 5-6 ใบต่อเทิร์น (สไตล์ Slay the Spire)<br/>
+          • เลือก/ลากการ์ดให้ตรงกับคำถาม แล้วกด <b>จบเทิร์น</b><br/>
+          • ถูก: เอฟเฟกต์เขียว, +1 แต้ม, ⚡+1, <b>ฟื้นเลือด +0.5 หัวใจ</b> (สูงสุด 5.0)<br/>
+          • ผิด: เอฟเฟกต์แดง, โดนโจมตี -1.0 หัวใจ, -1 แต้ม
+        </div>
+        <input class="input" id="nameInput" value="BOY" maxlength="14" placeholder="ชื่อผู้เล่น" />
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-emerald" id="btnSolo" style="flex:1;">เล่นคนเดียว / บอท</button>
+          <button class="btn btn-gold" id="btnCreate" style="flex:1;">สร้างห้องออนไลน์</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <input class="input" id="codeInput" placeholder="รหัสห้อง เช่น SP1234" maxlength="10" style="text-transform:uppercase;" />
+          <button class="btn btn-slate" id="btnJoin">เข้าห้อง</button>
+        </div>
+        <div id="lobbyStatus" style="font-size:12px; color:var(--cyan); font-weight:700;">สถานะ: พร้อมเริ่ม</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const WS_URL = (location.protocol === "https:" ? "wss://" : "ws://") + location.host;
+      const MAX_HP = 5.0;
+      const TARGET_SCORE = 10;
+
+      const LOCAL_BANK = [
+        {
+          prompt: "คำถาม: เลือกการ์ดที่ควรลงถังขยะ / กำจัดอย่างถูกต้อง (เลือก 2 ใบ)",
+          pick: 2,
+          explain: "ซองบุหรี่ไฟฟ้าและเข็มฉีดยาใช้แล้วต้องแยกทิ้งอย่างปลอดภัย",
+          cards: [
+            { id: "c1", name: "ซองบุหรี่ไฟฟ้า", tag: "ขยะอันตราย", art: "🧪", ok: true },
+            { id: "c2", name: "เข็มฉีดยาใช้แล้ว", tag: "ติดเชื้อ", art: "💉", ok: true },
+            { id: "c3", name: "น้ำดื่มสะอาด", tag: "เครื่องดื่ม", art: "💧", ok: false },
+            { id: "c4", name: "สมุดจดเลกเชอร์", tag: "การเรียน", art: "📘", ok: false },
+            { id: "c5", name: "แอปเปิลสด", tag: "ผลไม้", art: "🍎", ok: false },
+            { id: "c6", name: "ถุงมือยาง", tag: "อุปกรณ์", art: "🧤", ok: false }
+          ]
+        },
+        {
+          prompt: "คำถาม: สารใดจัดเป็นสารเสพติดหรือมีฤทธิ์กด/กระตุ้นประสาท? (เลือก 2 ใบ)",
+          pick: 2,
+          explain: "เฮโรอีนกดประสาทส่วนกลาง และยาบ้ากระตุ้นประสาทอย่างรุนแรง",
+          cards: [
+            { id: "c1", name: "เฮโรอีน", tag: "กดประสาท", art: "⚠️", ok: true },
+            { id: "c2", name: "ยาบ้า", tag: "กระตุ้น", art: "⚡", ok: true },
+            { id: "c3", name: "วิตามินซี", tag: "อาหารเสริม", art: "🍊", ok: false },
+            { id: "c4", name: "นมสด", tag: "โภชนาการ", art: "🥛", ok: false },
+            { id: "c5", name: "ชาเขียวไม่หวาน", tag: "สมุนไพร", art: "🍵", ok: false },
+            { id: "c6", name: "เกลือแร่ ORS", tag: "การแพทย์", art: "🩺", ok: false }
+          ]
+        },
+        {
+          prompt: "คำถาม: วิธีรับมือความอยากสารเสพติดอย่างปลอดภัย (เลือก 2 ใบ)",
+          pick: 2,
+          explain: "การขอคำปรึกษา (1165) และการฝึกหายใจมีสติช่วยลดแรงกระตุ้นได้จริง",
+          cards: [
+            { id: "c1", name: "โทรสายด่วน 1165", tag: "ช่วยเหลือ", art: "📞", ok: true },
+            { id: "c2", name: "หายใจ 4-4-4", tag: "สติ", art: "🌬️", ok: true },
+            { id: "c3", name: "ลองเสพเพิ่ม", tag: "อันตราย", art: "🚫", ok: false },
+            { id: "c4", name: "รับฝากของแปลก", tag: "เสี่ยง", art: "📦", ok: false },
+            { id: "c5", name: "ดื่มเหล้ากลบ", tag: "ซ้ำเติม", art: "🍻", ok: false },
+            { id: "c6", name: "อดนอนหนัก", tag: "ทรุด", art: "😵", ok: false }
+          ]
+        },
+        {
+          prompt: "คำถาม: ผลกระทบจากการใช้สารระเหย / ทินเนอร์ (เลือก 1 ใบ)",
+          pick: 1,
+          explain: "สารระเหยทำลายเนื้อเยื่อสมอง ตับ และไตอย่างรุนแรง",
+          cards: [
+            { id: "c1", name: "สมองและตับพัง", tag: "พิษร้าย", art: "🧠", ok: true },
+            { id: "c2", name: "ปอดแข็งแรงขึ้น", tag: "เข้าใจผิด", art: "🫁", ok: false },
+            { id: "c3", name: "สายตาคมขึ้น", tag: "เข้าใจผิด", art: "👁️", ok: false },
+            { id: "c4", name: "ฟันขาวถาวร", tag: "เข้าใจผิด", art: "🦷", ok: false },
+            { id: "c5", name: "เพิ่มส่วนสูง", tag: "เข้าใจผิด", art: "📏", ok: false }
+          ]
+        }
+      ];
+
+      const state = {
+        mode: "solo",
+        round: 0,
+        deck: null,
+        picked: [],
+        hp: MAX_HP,
+        score: 0,
+        volt: 0,
+        rivalName: "RIVAL",
+        rivalHp: MAX_HP,
+        rivalScore: 0,
+        room: "",
+        ws: null
+      };
+
+      const el = {
+        pName: document.getElementById("pName"),
+        pHp: document.getElementById("pHp"),
+        pScore: document.getElementById("pScore"),
+        pVolt: document.getElementById("pVolt"),
+        rivalHud: document.getElementById("rivalHud"),
+        roomBadge: document.getElementById("roomBadge"),
+        qPrompt: document.getElementById("qPrompt"),
+        pickBadge: document.getElementById("pickBadge"),
+        dropZone: document.getElementById("dropZone"),
+        slotRow: document.getElementById("slotRow"),
+        handGrid: document.getElementById("handGrid"),
+        feedback: document.getElementById("feedback"),
+        lobbyOverlay: document.getElementById("lobbyOverlay"),
+        lobbyStatus: document.getElementById("lobbyStatus"),
+        nameInput: document.getElementById("nameInput"),
+        codeInput: document.getElementById("codeInput")
+      };
+
+      function heartsText(hp) {
+        const full = Math.floor(hp);
+        const half = (hp - full) >= 0.5 ? 1 : 0;
+        return "♥".repeat(full) + (half ? "♡" : "") + ` (${hp.toFixed(1)})`;
+      }
+
+      function renderHud() {
+        el.pName.textContent = (el.nameInput.value || "BOY").trim().toUpperCase();
+        el.pHp.textContent = heartsText(state.hp);
+        el.pScore.textContent = `แต้ม: ${state.score}/${TARGET_SCORE}`;
+        el.pVolt.textContent = `⚡ ${state.volt}`;
+        el.rivalHud.textContent = `${state.rivalName}: ${state.rivalHp.toFixed(1)}♥ | ${state.rivalScore}`;
+        el.roomBadge.textContent = state.mode === "online" ? `ROOM: ${state.room}` : "OFFLINE";
+      }
+
+      function makeLocalDeck(idx) {
+        const base = LOCAL_BANK[idx % LOCAL_BANK.length];
+        const cards = base.cards.map(c => ({ ...c }));
+        for (let i = cards.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [cards[i], cards[j]] = [cards[j], cards[i]];
+        }
+        return { ...base, cards };
+      }
+
+      function loadDeck(deck) {
+        state.deck = deck;
+        state.picked = [];
+        el.qPrompt.textContent = deck.prompt;
+        renderHand();
+      }
+
+      function togglePick(cardId) {
+        if (!state.deck) return;
+        const exists = state.picked.includes(cardId);
+        if (exists) {
+          state.picked = state.picked.filter(id => id !== cardId);
+        } else {
+          if (state.picked.length >= state.deck.pick) {
+            state.picked.shift();
+          }
+          state.picked.push(cardId);
+        }
+        renderHand();
+      }
+
+      function renderHand() {
+        const deck = state.deck;
+        if (!deck) return;
+        el.pickBadge.textContent = `เลือก ${state.picked.length}/${deck.pick}`;
+        el.slotRow.innerHTML = "";
+        state.picked.forEach(id => {
+          const c = deck.cards.find(x => x.id === id);
+          if (!c) return;
+          const chip = document.createElement("button");
+          chip.className = "slot-chip";
+          chip.textContent = `${c.art} ${c.name} ✕`;
+          chip.onclick = () => togglePick(id);
+          el.slotRow.appendChild(chip);
+        });
+
+        el.handGrid.innerHTML = "";
+        deck.cards.forEach(c => {
+          const card = document.createElement("div");
+          card.className = "card" + (state.picked.includes(c.id) ? " selected" : "");
+          card.draggable = true;
+          card.innerHTML = `
+            <div class="card-art">${c.art}</div>
+            <div class="card-name">${c.name}</div>
+            <div class="card-tag">${c.tag}</div>
+          `;
+          card.onclick = () => togglePick(c.id);
+          card.addEventListener("dragstart", ev => {
+            ev.dataTransfer.setData("text/plain", c.id);
+          });
+          el.handGrid.appendChild(card);
+        });
+      }
+
+      function triggerFx(ok, text) {
+        el.dropZone.classList.remove("fx-ok", "fx-bad");
+        void el.dropZone.offsetWidth;
+        el.dropZone.classList.add(ok ? "fx-ok" : "fx-bad");
+        el.feedback.className = "feedback " + (ok ? "ok" : "bad");
+        el.feedback.textContent = text;
+      }
+
+      function endTurn() {
+        if (!state.deck) return;
+        if (state.mode === "online" && state.ws && state.ws.readyState === WebSocket.OPEN) {
+          state.ws.send(JSON.stringify({ type: "end_turn", pickedIds: state.picked }));
+          return;
+        }
+        const okIds = new Set(state.deck.cards.filter(c => c.ok).map(c => c.id));
+        const pickedSet = new Set(state.picked);
+        const isExact = pickedSet.size === okIds.size && [...okIds].every(id => pickedSet.has(id));
+
+        if (isExact) {
+          state.score += 1;
+          state.volt += 1;
+          state.hp = Math.min(MAX_HP, Number((state.hp + 0.5).toFixed(1)));
+          triggerFx(true, `ถูกต้อง! +1 แต้ม, ⚡+1, ฟื้นเลือด +0.5 หัวใจ — ${state.deck.explain}`);
+        } else {
+          state.score = Math.max(0, state.score - 1);
+          state.hp = Math.max(0, Number((state.hp - 1.0).toFixed(1)));
+          triggerFx(false, `ผิด! โดนโจมตี -1.0 หัวใจ, -1 แต้ม — ${state.deck.explain}`);
+        }
+
+        if (Math.random() < 0.55) state.rivalScore += 1;
+        else state.rivalHp = Math.max(0, Number((state.rivalHp - 0.5).toFixed(1)));
+
+        state.round += 1;
+        renderHud();
+        loadDeck(makeLocalDeck(state.round));
+      }
+
+      function connectWs(action, code) {
+        const name = (el.nameInput.value || "BOY").trim().toUpperCase();
+        const ws = new WebSocket(WS_URL);
+        state.ws = ws;
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ type: "hello", name }));
+          ws.send(JSON.stringify({ type: action, code }));
+        };
+        ws.onmessage = ev => {
+          let m;
+          try { m = JSON.parse(ev.data); } catch { return; }
+          if (m.type === "room_created") {
+            state.room = m.code;
+            el.lobbyStatus.textContent = `สร้างห้อง ${m.code} แล้ว — รอผู้เล่นคนที่ 2`;
+          } else if (m.type === "matched") {
+            state.mode = "online";
+            state.room = m.code;
+            state.rivalName = (m.opponent && m.opponent.name) || "RIVAL";
+            state.hp = MAX_HP; state.score = 0; state.volt = 0;
+            el.lobbyOverlay.classList.add("hidden");
+            renderHud();
+            loadDeck(m.deck);
+          } else if (m.type === "turn_result") {
+            state.hp = m.hp; state.score = m.score; state.volt = m.volt;
+            triggerFx(m.ok, m.ok ? `ถูกต้อง! ฟื้นเลือด +0.5 — ${m.explain}` : `ผิด! โดนโจมตี -1.0 — ${m.explain}`);
+            renderHud();
+            loadDeck(m.nextDeck);
+          } else if (m.type === "opponent_state") {
+            state.rivalName = m.name;
+            state.rivalHp = m.hp;
+            state.rivalScore = m.score;
+            renderHud();
+          } else if (m.type === "room_error") {
+            el.lobbyStatus.textContent = m.message;
+          }
+        };
+        ws.onerror = () => {
+          el.lobbyStatus.textContent = "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — เล่นโหมดออฟไลน์ได้";
+        };
+      }
+
+      el.dropZone.addEventListener("dragover", ev => { ev.preventDefault(); el.dropZone.classList.add("drag-over"); });
+      el.dropZone.addEventListener("dragleave", () => el.dropZone.classList.remove("drag-over"));
+      el.dropZone.addEventListener("drop", ev => {
+        ev.preventDefault();
+        el.dropZone.classList.remove("drag-over");
+        const id = ev.dataTransfer.getData("text/plain");
+        if (id && !state.picked.includes(id)) togglePick(id);
+      });
+
+      document.getElementById("btnClearPick").onclick = () => { state.picked = []; renderHand(); };
+      document.getElementById("btnEndTurn").onclick = endTurn;
+      document.getElementById("btnLobby").onclick = () => el.lobbyOverlay.classList.remove("hidden");
+      document.getElementById("btnSolo").onclick = () => {
+        state.mode = "solo";
+        state.hp = MAX_HP; state.score = 0; state.volt = 0; state.rivalHp = MAX_HP; state.rivalScore = 0;
+        el.lobbyOverlay.classList.add("hidden");
+        renderHud();
+        loadDeck(makeLocalDeck(state.round));
+      };
+      document.getElementById("btnCreate").onclick = () => {
+        const code = (el.codeInput.value || "SP" + Math.floor(1000 + Math.random() * 9000)).toUpperCase();
+        connectWs("create_room", code);
+      };
+      document.getElementById("btnJoin").onclick = () => {
+        const code = (el.codeInput.value || "").trim().toUpperCase();
+        if (!code) { el.lobbyStatus.textContent = "กรอกรหัสห้องก่อน"; return; }
+        connectWs("join_room", code);
+      };
+
+      renderHud();
+      loadDeck(makeLocalDeck(0));
+    })();
+  </script>
+</body>
+</html>
