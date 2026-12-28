@@ -1,348 +1,760 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Spire Co-op</title>
-<style>
-*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-body{margin:0;background:#101c22;color:#fff;font-family:system-ui,"Noto Sans Thai",sans-serif;overflow:hidden}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer}button:disabled{opacity:.4}
-.app{max-width:560px;margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:6px;padding:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 30%,#050b0e,#1d3a40 70%,#101c22)}
-.row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;font-weight:800}
-.foes{flex:1;display:flex;justify-content:center;align-items:center;gap:8px;min-height:0;overflow:auto}
-.foe{flex:1;max-width:240px;background:none;border:3px solid transparent;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font-size:13px;transition:transform .12s,border-color .12s,background .12s}
-.foe.aim{border-color:#fde047}
-.foe.drop-ok{border-color:#fde047;background:#fde04728;transform:scale(1.05)}
-.ask{background:#fff;color:#111;border-radius:10px;padding:6px;font-weight:800;font-size:12px}
-.mon{font-size:clamp(44px,11vh,80px);line-height:1.15}
-.hit{animation:s .4s}@keyframes s{25%{transform:translateX(10px)}75%{transform:translateX(-10px)}}
-#msg{background:#000a;border-radius:10px;padding:6px 10px;font-size:13px;min-height:44px;text-align:center;display:flex;align-items:center;justify-content:center}
-.team{background:#263b45;border:2px solid transparent;border-radius:10px;padding:6px 10px;transition:border-color .12s,background .12s}
-.team.drop-ok{border-color:#4ade80;background:#14532d99}
-.hand{display:flex;gap:4px;height:122px;padding:2px 0}
-.card{flex:1;min-width:0;background:#2b4a58;border:2px solid #67e8f9;border-radius:10px;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:10px;line-height:1.15;font-weight:800;overflow:hidden;touch-action:none;cursor:grab;text-align:center}
-.card.guard{background:#274c3f;border-color:#4ade80}
-.card.sel{border-color:#fde047;background:#4d5b2c;transform:translateY(-6px)}
-.card.dragging{opacity:.3;transform:scale(.95)}
-.card i{font-size:24px;font-style:normal}
-.drag-ghost{position:fixed;z-index:99;pointer-events:none;width:82px;height:118px;background:#2b4a58ee;border:2px solid #fde047;border-radius:12px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:11px;font-weight:800;text-align:center;box-shadow:0 12px 28px #000a;transform:translate(-50%,-55%) scale(1.08) rotate(-3deg)}
-.drag-ghost.guard{background:#14532dee;border-color:#4ade80}
-.drag-ghost i{font-size:28px;font-style:normal}
-.act{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-.act button,.panel button{min-height:46px;border:0;border-radius:10px;background:#0e7490;font-weight:900}
-#end{background:#b45309}
-.over{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;padding:14px;z-index:9;overflow:auto}
-.over[hidden]{display:none}
-.panel{background:#1f333c;border-radius:16px;padding:16px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:9px}
-.panel input{background:#fff;color:#111;border:0;border-radius:10px;padding:10px;font-size:16px;min-width:0}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ATRIS QUIZ DUEL — Sticker Card Battle</title>
+  <style>
+    :root {
+      --bg: #14121d;
+      --paper: #f6f0e2;
+      --ink: #17151f;
+      --sticker-border: #14121d;
+      --cyan: #22d3ee;
+      --violet: #a855f7;
+      --amber: #fbbf24;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(34, 211, 238, 0.22), transparent 42%),
+        radial-gradient(circle at 82% 84%, rgba(168, 85, 247, 0.24), transparent 46%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 14px),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, "Noto Sans Thai", sans-serif;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+
+    /* ATRIS Sticker UI primitives */
+    .sticker {
+      background: var(--paper);
+      color: var(--ink);
+      border: 3px solid var(--sticker-border);
+      border-radius: 16px;
+      box-shadow: 0 5px 0 var(--sticker-border);
+    }
+    .sticker-btn {
+      cursor: pointer;
+      border: 3px solid var(--sticker-border);
+      border-radius: 13px;
+      box-shadow: 0 4px 0 var(--sticker-border);
+      font-family: inherit;
+      font-weight: 900;
+      color: var(--ink);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+    .sticker-btn:hover:not(:disabled) { filter: brightness(1.04); transform: translateY(-1px); }
+    .sticker-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--sticker-border);
+    }
+    .sticker-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .st-lime { background: #4ade80; }
+    .st-gold { background: #facc15; }
+    .st-cyan { background: #38bdf8; }
+    .st-rose { background: #fb7185; color: #111; }
+    .st-violet { background: #c084fc; }
+    .st-paper { background: #fffbf2; }
+
+    .app {
+      width: min(100vw, 980px);
+      height: min(100vh, 760px);
+      padding: 12px;
+      display: flex; flex-direction: column; gap: 10px;
+      position: relative;
+    }
+
+    .top-hud {
+      padding: 10px 12px;
+      display: flex; flex-wrap: wrap; gap: 8px;
+      align-items: center; justify-content: space-between;
+    }
+    .hud-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .tag-sticker {
+      background: #fff;
+      border: 2.5px solid var(--sticker-border);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px; font-weight: 900;
+      box-shadow: 0 2px 0 var(--sticker-border);
+    }
+    .hp-tag { background: #ffe4e6; color: #9f1239; }
+    .volt-tag { background: #fef08a; color: #854d0e; }
+
+    .stage {
+      flex: 1;
+      padding: 12px;
+      display: flex; flex-direction: column; gap: 10px;
+      overflow-y: auto;
+      background:
+        radial-gradient(circle at 88% 12%, rgba(250, 204, 21, 0.22), transparent 34%),
+        #efe7d6;
+    }
+
+    .q-banner {
+      background: #fff;
+      border: 3px solid var(--sticker-border);
+      border-radius: 14px;
+      box-shadow: 0 4px 0 var(--sticker-border);
+      padding: 11px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .q-prompt { font-size: 15px; font-weight: 900; line-height: 1.4; }
+    .q-sub { font-size: 12px; font-weight: 700; color: #475569; margin-top: 2px; }
+
+    .drop-zone {
+      min-height: 98px;
+      padding: 10px 12px;
+      border-radius: 15px;
+      border: 3px dashed #0f172a;
+      background: rgba(255, 255, 255, 0.78);
+      display: flex; flex-direction: column; gap: 8px;
+      transition: transform 0.12s, background 0.15s, box-shadow 0.15s;
+    }
+    .drop-zone.drag-over {
+      background: #bbf7d0;
+      border-style: solid;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.35);
+      transform: scale(1.008);
+    }
+    .drop-zone.fx-ok {
+      background: #86efac;
+      border-style: solid;
+      box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.55);
+    }
+    .drop-zone.fx-bad {
+      background: #fda4af;
+      border-style: solid;
+      box-shadow: 0 0 0 5px rgba(244, 63, 94, 0.55);
+    }
+
+    .slot-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 36px; }
+    .slot-chip {
+      cursor: pointer;
+      background: #fef08a;
+      border: 2.5px solid var(--sticker-border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px; font-weight: 900;
+      box-shadow: 0 3px 0 var(--sticker-border);
+    }
+
+    .hand-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      position: relative;
+      padding: 11px 10px;
+      border-radius: 16px;
+      background: #fffdf7;
+      border: 3px solid var(--sticker-border);
+      box-shadow: 0 5px 0 var(--sticker-border);
+      cursor: grab;
+      touch-action: none;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .card:hover { transform: translateY(-4px) rotate(-0.8deg); }
+    .card.selected {
+      background: #dcfce7;
+      box-shadow: 0 0 0 3px #10b981, 0 5px 0 var(--sticker-border);
+      transform: translateY(-4px);
+    }
+    .card.dragging {
+      opacity: 0.35;
+    }
+    .card-art {
+      width: 48px; height: 48px;
+      display: grid; place-items: center;
+      font-size: 28px;
+      background: #fef3c7;
+      border: 2.5px solid var(--sticker-border);
+      border-radius: 14px;
+      transform: rotate(-3deg);
+    }
+    .card-name { font-size: 13px; font-weight: 900; text-align: center; line-height: 1.25; }
+    .card-tag {
+      font-size: 10px; font-weight: 900;
+      padding: 2px 9px; border-radius: 999px;
+      border: 2px solid var(--sticker-border);
+      background: #e0f2fe;
+    }
+
+    /* Floating touch/pointer drag ghost */
+    .drag-ghost {
+      position: fixed;
+      z-index: 999;
+      pointer-events: none;
+      padding: 10px 12px;
+      border-radius: 15px;
+      background: #fef08a;
+      border: 3px solid var(--sticker-border);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 900; font-size: 13px;
+      transform: translate(-50%, -50%) rotate(-3deg);
+    }
+
+    .feedback {
+      font-size: 13px; font-weight: 800;
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: 2.5px solid var(--sticker-border);
+      background: #fff;
+      box-shadow: 0 3px 0 var(--sticker-border);
+    }
+    .feedback.ok { background: #dcfce7; color: #065f46; }
+    .feedback.bad { background: #ffe4e6; color: #9f1239; }
+
+    .action-bar {
+      display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    }
+
+    .overlay {
+      position: absolute; inset: 0;
+      background: rgba(15, 13, 24, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 50;
+    }
+    .overlay.hidden { display: none; }
+    .modal {
+      width: 100%; max-width: 430px;
+      padding: 18px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .input {
+      width: 100%; padding: 10px 12px;
+      border-radius: 12px;
+      border: 3px solid var(--sticker-border);
+      background: #fff; color: var(--ink);
+      font-weight: 800; font-size: 13px;
+    }
+    .big-gameover {
+      font-size: 28px; font-weight: 900; text-align: center;
+      color: #be123c;
+      text-shadow: 0 2px 0 #fff;
+    }
+
+    @media (max-width: 640px) {
+      .app { padding: 8px; height: 100dvh; border-radius: 0; }
+      .hand-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .q-prompt { font-size: 13.5px; }
+      .sticker-btn { padding: 8px 11px; font-size: 12px; }
+    }
+  </style>
 </head>
 <body>
-<div class="app">
-  <div class="row"><span id="floor"></span><button id="mute" style="background:none;border:0">🔊</button></div>
-  <div class="foes" id="foes"></div>
-  <div id="msg" aria-live="polite"></div>
-  <div class="team" id="team"></div>
-  <div class="row"><span id="me"></span><span id="piles"></span></div>
-  <div class="hand" id="hand"></div>
-  <div class="act"><button id="throw">โยนใส่มอน</button><button id="guard">ใช้ป้องกัน</button><button id="end">จบเทิร์น</button></div>
-</div>
-<div class="over" id="lobby"><div class="panel">
-  <h2 style="margin:0">หอคอยคู่หู ต้านยาเสพติด</h2>
-  <div style="font-size:14px">ลากการ์ดใส่มอนสเตอร์ที่ถามหาสารนั้น จะลด 1 ดวง (ใบอื่นลด ¼ ดวง) การ์ดสีเขียวลากวางบนช่องทีมเพื่อสร้างโล่/ฟื้นเลือด หรือจะแตะเลือกแล้วกดปุ่มก็ได้</div>
-  <input id="nick" value="BOY" maxlength="14" aria-label="ชื่อผู้เล่น">
-  <button id="create">สร้างห้องเล่นกับเพื่อน</button>
-  <input id="code" placeholder="รหัสห้องของเพื่อน"><button id="join">เข้าห้อง</button>
-  <button id="solo">เล่นคนเดียว</button>
-  <div id="status"></div>
-</div></div>
-<div class="over" id="over" hidden><div class="panel"><h2 id="result"></h2><button onclick="location.reload()">เล่นใหม่</button></div></div>
-<script>
-const $=id=>document.getElementById(id);
-// สาร: [ชื่อ, ไอคอน, คำที่มอนถาม] (12 ใบ)
-const D=[
-  ["นิโคติน","🚬","สารในบุหรี่ที่ทำให้เสพติด"],
-  ["ทาร์","🛢️","คราบเหนียวจากบุหรี่ที่สะสมในปอด"],
-  ["บุหรี่ไฟฟ้า","🔋","อุปกรณ์ที่ทำให้น้ำยานิโคตินเป็นละออง"],
-  ["ยาบ้า","⚡","เมทแอมเฟตามีน กระตุ้นจนหวาดระแวง"],
-  ["เฮโรอีน","💉","สารกดประสาทที่ทำจากมอร์ฟีน"],
-  ["กัญชา","🍁","พืชที่มีสาร THC"],
-  ["สารระเหย","🧪","ทินเนอร์หรือกาวที่สูดดม"],
-  ["แอลกอฮอล์","🍺","เครื่องดื่มมึนเมาที่กดประสาทส่วนกลาง"],
-  ["กระท่อม","🍃","พืชที่มีสารไมทราไจนีน"],
-  ["ยาอี","💊","สารกระตุ้นประสาทที่มักพบในปาร์ตี้"],
-  ["ยาเค","❄️","คีตามีนที่ทำให้ประสาทหลอนและสับสน"],
-  ["ยาไอซ์","💎","เมทแอมเฟตามีนรูปแบบผลึกที่เสพติดรุนแรง"]
-];
-// ป้องกัน: [ชื่อ, ไอคอน, โล่, ฟื้นเลือด] (8 ใบ)
-const G=[
-  ["กล้าปฏิเสธ","✋",2,0],
-  ["สายเลิกบุหรี่ 1600","📞",1,0],
-  ["สายด่วน 1165","☎️",1,0],
-  ["โทร 1669","🚑",0,1],
-  ["หายใจ 4-4-4","🌬️",1,1],
-  ["ชวนเล่นกีฬา","⚽",2,0],
-  ["บอกครู/ผู้ใหญ่","🧑‍🏫",1,0],
-  ["เปลี่ยนกลุ่มเพื่อน","🚶",2,0]
-];
-const C=D.map(d=>({n:d[0],a:d[1]})).concat(G.map(g=>({n:g[0],a:g[1],block:g[2],heal:g[3]})));
-const MON=["👾","👹","🐙","👻","🦂","🐲"],WAVES=[1,1,2,1,2,1];
-const HAND_SIZE=6;
-let S,me=0,ws,sel=null,target=0,seen=0,sound=true,ac,uid=0;
-let drag=null; // สถานะการลากการ์ด
+  <div class="app">
+    <div class="top-hud sticker">
+      <div class="hud-group">
+        <span class="tag-sticker" id="pName">BOY</span>
+        <span class="tag-sticker hp-tag" id="pHp">♥♥♥♥♥ (5.0)</span>
+        <span class="tag-sticker" id="pScore">แต้ม: 0/10</span>
+        <span class="tag-sticker volt-tag" id="pVolt">⚡ 0</span>
+      </div>
+      <div class="hud-group">
+        <span class="tag-sticker" id="rivalHud">RIVAL: 5.0♥ | 0</span>
+        <span class="tag-sticker" id="roomBadge">OFFLINE</span>
+        <button class="sticker-btn st-cyan" id="btnSound" title="เสียง">🔊 ON</button>
+        <button class="sticker-btn st-gold" id="btnLobby">ห้อง/โหมด</button>
+      </div>
+    </div>
 
-const rnd=n=>Math.random()*n|0;
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-const esc=s=>String(s).replace(/[<>&]/g,"");
-const hearts=q=>(q/4).toFixed(2).replace(/\.?0+$/,"");
-function unlock(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}
-function play(n){
-  if(!sound||!ac)return;
-  ({good:[523,784,1046],weak:[300],block:[200,400],hurt:[180,90],turn:[440,330],win:[523,659,784,1046],lose:[300,220,140],tap:[600]}[n]||[]).forEach((f,i)=>{
-    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;
-    o.type=n==="hurt"||n==="lose"?"sawtooth":"triangle";o.frequency.value=f;
-    g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);
-    o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.17)});
-}
-// ---- กติกา (รันที่เครื่องคนสร้างห้อง) ----
-const alive=()=>S.P.map((p,i)=>i).filter(i=>S.P[i].hp>0);
-function drawUp(p){
-  while(p.hand.length<HAND_SIZE){
-    if(!p.draw.length){p.draw=shuffle(p.disc);p.disc=[]}
-    if(!p.draw.length)break;
-    p.hand.push(p.draw.pop());
-  }
-}
-function newPlayer(name){
-  const ks=[];D.forEach((_,i)=>ks.push(i,i));G.forEach((_,i)=>ks.push(D.length+i,D.length+i));
-  const p={name,hp:5,energy:3,ready:false,hand:[],disc:[],draw:shuffle(ks.map(k=>({u:++uid,k})))};
-  drawUp(p);return p;
-}
-function want(){
-  const held=S.P.flatMap(p=>p.hand.map(c=>c.k)).filter(k=>k<D.length);
-  return held.length&&Math.random()<.7?held[rnd(held.length)]:rnd(D.length);
-}
-function intent(f){
-  const a=alive();
-  f.atk=f.boss?1+rnd(2):1;f.to=a.length>1&&Math.random()<.25?-1:a[rnd(a.length)];
-  if(Math.random()<.35)f.armor=4;
-}
-function wave(){
-  const boss=S.floor===WAVES.length-1;
-  S.foes=Array.from({length:WAVES[S.floor]},()=>{
-    const max=(boss?5:WAVES[S.floor]>1?2:3)*4*(S.P.length>1?1:.5);
-    const f={icon:boss?"🐲":MON[rnd(5)],boss,max:Math.ceil(max),armor:0,want:want()};f.hp=f.max;intent(f);return f});
-}
-function fx(s,msg){S.fx=s;S.n++;S.msg=msg}
-function newGame(names){S={floor:0,block:0,n:0,P:names.map(newPlayer),foes:[],over:""};wave();fx("turn","เริ่มเกม! ลากการ์ดไปใช้งานได้เลย");sync()}
-function act(who,m){
-  const p=S.P[who];
-  if(S.over||!p||p.hp<=0||p.ready)return;
-  if(m.a==="end"){
-    p.ready=true;
-    if(alive().some(i=>!S.P[i].ready))fx("tap",`${p.name} จบเทิร์นแล้ว รอเพื่อน`);else endTurn();
-    return sync();
-  }
-  const i=p.hand.findIndex(c=>c.u===m.u);
-  if(i<0||p.energy<1)return;
-  const c=p.hand[i],card=C[c.k];
-  if(m.a==="guard"){
-    if(c.k<D.length)return;
-    S.block+=card.block;p.hp=Math.min(5,p.hp+card.heal);
-    const bonus=[card.block?`โล่ทีม +${card.block}`:"",card.heal?`ฟื้น +${card.heal}`:""].filter(Boolean).join(" ");
-    fx("block",`${p.name} ใช้ ${card.n} (${bonus})`);
-  }else{
-    const f=S.foes[m.t]||S.foes[0],right=c.k===f.want;
-    let d=right?4:1;
-    const a=Math.min(d,f.armor);f.armor-=a;d-=a;f.hp=Math.max(0,f.hp-d);
-    fx(right?"good":"weak",`${p.name} โยน ${card.n} ${right?"ถูกใจ! แรง 1 ดวง":"ไม่ใช่ที่ถาม แรงแค่ ¼"}${a?` (เกราะรับ ${hearts(a)})`:""}`);
-    if(right)f.want=want();
-  }
-  p.energy--;p.disc.push(...p.hand.splice(i,1));
-  S.foes=S.foes.filter(f=>f.hp>0);
-  if(!S.foes.length){
-    if(S.floor===WAVES.length-1){S.over="ชนะ! ทีมพิชิตหอคอยแล้ว";S.fx="win"}
-    else{S.floor++;S.block=0;S.P.forEach(q=>{if(q.hp>0){q.hp=Math.min(5,q.hp+1);q.energy=3;q.ready=false}});wave();fx("win",`ขึ้นชั้น ${S.floor+1}! ฟื้นคนละ 1 ดวง`)}
-  }
-  sync();
-}
-function endTurn(){
-  const log=[];
-  S.foes.forEach(f=>{
-    const a=alive();if(!a.length)return;
-    (f.to<0?a:[a.includes(f.to)?f.to:a[0]]).forEach(i=>{
-      const b=Math.min(S.block,f.atk),d=f.atk-b,p=S.P[i];
-      S.block-=b;p.hp=Math.max(0,p.hp-d);
-      log.push(d?`${p.name} โดน ${d}`:`${p.name} บล็อกได้`);
-    });
-  });
-  S.block=0;
-  if(!alive().length){S.over="แพ้แล้ว ลองใหม่อีกครั้ง";fx("lose",log.join(" · "));return}
-  S.P.forEach(p=>{
-    if(p.hp<=0)return;
-    let lost="";
-    if(p.hand.length){const [c]=p.hand.splice(rnd(p.hand.length),1);p.disc.push(c);lost=C[c.k].n}
-    drawUp(p);p.energy=3;p.ready=false;
-    log.push(`${p.name} ถูกสุ่มทิ้ง ${lost}`);
-  });
-  S.foes.forEach(intent);
-  fx(log.join().includes("โดน")?"hurt":"block",log.join(" · "));
-}
-// ---- ระบบลากการ์ด (Drag & Drop) ----
-function clearDropHighlight(){
-  document.querySelectorAll(".drop-ok").forEach(el=>el.classList.remove("drop-ok"));
-}
-function findDropZone(x,y,isGuard){
-  const foeEls=[...document.querySelectorAll(".foe")];
-  for(const el of foeEls){
-    const r=el.getBoundingClientRect();
-    if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){
-      return {kind:"foe",idx:Number(el.dataset.idx),el};
-    }
-  }
-  const teamEl=$("team"),tr=teamEl.getBoundingClientRect();
-  if(isGuard&&y<=$("hand").getBoundingClientRect().top-12){
-    return {kind:"team",el:teamEl};
-  }
-  if(x>=tr.left&&x<=tr.right&&y>=tr.top&&y<=tr.bottom&&isGuard){
-    return {kind:"team",el:teamEl};
-  }
-  return null;
-}
-function startDrag(e,c,el){
-  if(!S)return;
-  const p=S.P[me];
-  if(p.hp<=0||p.ready||S.over)return;
-  unlock();
-  drag={
-    u:c.u,
-    k:c.k,
-    isGuard:c.k>=D.length,
-    el,
-    ghost:null,
-    sx:e.clientX,
-    sy:e.clientY,
-    moved:false
-  };
-  el.setPointerCapture?.(e.pointerId);
-}
-window.addEventListener("pointermove",e=>{
-  if(!drag)return;
-  const dist=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy);
-  if(!drag.moved&&dist>10){
-    drag.moved=true;
-    drag.el.classList.add("dragging");
-    const k=C[drag.k],g=document.createElement("div");
-    g.className="drag-ghost"+(drag.isGuard?" guard":"");
-    g.innerHTML=`<span>${k.n}</span><i>${k.a}</i><span>${drag.isGuard?(k.block&&k.heal?`🛡️${k.block} ❤️+${k.heal}`:k.block?`🛡️${k.block}`:`❤️+${k.heal}`):"โยน"}</span>`;
-    document.body.appendChild(g);
-    drag.ghost=g;
-  }
-  if(drag.moved&&drag.ghost){
-    drag.ghost.style.left=e.clientX+"px";
-    drag.ghost.style.top=e.clientY+"px";
-    clearDropHighlight();
-    const zone=findDropZone(e.clientX,e.clientY,drag.isGuard);
-    if(zone)zone.el.classList.add("drop-ok");
-  }
-});
-window.addEventListener("pointerup",e=>{
-  if(!drag)return;
-  const cur=drag;drag=null;
-  clearDropHighlight();
-  cur.el.classList.remove("dragging");
-  if(cur.ghost)cur.ghost.remove();
+    <div class="stage sticker">
+      <div class="q-banner">
+        <div>
+          <div class="q-prompt" id="qPrompt">กำลังโหลดคำถาม...</div>
+          <div class="q-sub">ลากการ์ดลงช่องคำตอบ (รองรับนิ้วมือบนมือถือ) แล้วกด "จบเทิร์น"</div>
+        </div>
+        <span class="tag-sticker volt-tag" id="pickBadge">เลือก 0/2</span>
+      </div>
 
-  if(!cur.moved){
-    // แตะเฉยๆ = เลือกการ์ด
-    play("tap");sel=cur.u;render();return;
-  }
-  const p=S&&S.P[me];
-  if(!p||p.energy<1||p.ready||p.hp<=0||S.over)return;
-  const zone=findDropZone(e.clientX,e.clientY,cur.isGuard);
-  if(!zone)return;
-  sel=cur.u;
-  if(zone.kind==="team"&&cur.isGuard){
-    doAct("guard");
-  }else if(zone.kind==="foe"){
-    target=zone.idx;
-    doAct("throw");
-  }
-});
-window.addEventListener("pointercancel",()=>{
-  if(!drag)return;
-  clearDropHighlight();
-  drag.el.classList.remove("dragging");
-  if(drag.ghost)drag.ghost.remove();
-  drag=null;
-});
-// ---- หน้าจอ ----
-const send=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:"relay",...o}))};
-function sync(){send({S});render()}
-function doAct(a){
-  unlock();
-  const m={a,u:sel,t:target};
-  if(a!=="end")sel=null;
-  me===0?act(0,m):send({act:m});
-}
-function render(){
-  if(!S)return;
-  const p=S.P[me],fresh=S.n!==seen;seen=S.n;
-  if(fresh)play(S.fx);
-  if(!S.foes[target])target=0;
-  $("floor").textContent=`ชั้น ${S.floor+1}/${WAVES.length}`;
-  $("msg").textContent=S.msg;
-  $("foes").replaceChildren(...S.foes.map((f,i)=>{
-    const b=document.createElement("button");
-    b.className="foe"+(i===target&&S.foes.length>1?" aim":"");
-    b.dataset.idx=i;
-    const who=f.to<0?"ทั้งคู่":esc(S.P[f.to].name);
-    b.innerHTML=`<span class="ask">ตามหา: ${D[f.want][2]}</span><span>⚔️ จะตี ${who} ${f.atk}</span><span class="mon ${fresh&&(S.fx==="good"||S.fx==="weak")&&i===target?"hit":""}">${f.icon}</span><span>❤️ ${hearts(f.hp)}/${hearts(f.max)}${f.armor?` 🛡️${hearts(f.armor)}`:""}</span>`;
-    b.onclick=()=>{target=i;render()};return b}));
-  $("team").innerHTML=S.P.map((q,i)=>`<div class="row"><span>${esc(q.name)}${i===me?" (คุณ)":""} ❤️${q.hp}</span><span>${q.hp<=0?"หมดแรง":q.ready?"จบเทิร์นแล้ว":"กำลังเล่น"}</span></div>`).join("");
-  $("me").textContent=`⚡${p.energy}/3  🛡️ทีม ${S.block}`;
-  $("piles").textContent=`กองจั่ว ${p.draw.length} · กองทิ้ง ${p.disc.length}`;
-  const can=p.hp>0&&!p.ready&&!S.over;
-  $("hand").replaceChildren(...p.hand.map(c=>{
-    const k=C[c.k],isG=c.k>=D.length,b=document.createElement("button");
-    b.className="card"+(isG?" guard":"")+(sel===c.u?" sel":"");
-    const tag=isG?(k.block&&k.heal?`🛡️${k.block} ❤️+${k.heal}`:k.block?`🛡️${k.block}`:`❤️+${k.heal}`):"โยน";
-    b.innerHTML=`<span>${k.n}</span><i>${k.a}</i><span>${tag}</span>`;
-    b.onpointerdown=e=>startDrag(e,c,b);
-    return b}));
-  const cur=p.hand.find(c=>c.u===sel);
-  $("throw").disabled=!(can&&cur&&p.energy);
-  $("guard").disabled=!(can&&cur&&p.energy&&cur.k>=D.length);
-  $("end").disabled=!can;
-  if(S.over){$("result").textContent=S.over;$("over").hidden=false}
-}
-function connect(type){
-  unlock();$("status").textContent="กำลังเชื่อมต่อ…";
-  if(ws){ws.onmessage=null;ws.close()}
-  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host);
-  const nick=$("nick").value.trim().toUpperCase()||"PLAYER";
-  ws.onopen=()=>{ws.send(JSON.stringify({type:"hello",name:nick}));ws.send(JSON.stringify({type,code:type==="join_room"?$("code").value.trim():undefined}))};
-  ws.onerror=ws.onclose=()=>$("status").textContent="เชื่อมต่อไม่ได้หรือหลุด ให้เปิดเกมผ่าน server-v2.py";
-  ws.onmessage=e=>{
-    const m=JSON.parse(e.data);
-    if(m.type==="room_created"){me=0;$("status").textContent=`รหัสห้อง ${m.code} บอกเพื่อนได้เลย`}
-    else if(m.type==="room_error")$("status").textContent=m.message;
-    else if(m.type==="matched"){me=type==="create_room"?0:1;$("lobby").hidden=true;if(me===0)newGame([nick,m.opponent.name])}
-    else if(m.type==="relay"){
-      if(m.act&&me===0)act(1,m.act);
-      if(m.S&&me===1){S=m.S;render()}
-    }else if(m.type==="opp_left"&&!(S&&S.over)){$("result").textContent="เพื่อนหลุดออกจากห้อง";$("over").hidden=false}
-  };
-}
-$("create").onclick=()=>connect("create_room");
-$("join").onclick=()=>connect("join_room");
-$("solo").onclick=()=>{unlock();me=0;$("lobby").hidden=true;newGame([$("nick").value.trim()||"BOY"])};
-$("throw").onclick=()=>doAct("throw");
-$("guard").onclick=()=>doAct("guard");
-$("end").onclick=()=>doAct("end");
-$("mute").onclick=()=>{sound=!sound;$("mute").textContent=sound?"🔊":"🔇"};
-</script>
+      <div class="drop-zone" id="dropZone">
+        <div style="font-size:12px; font-weight:900;">
+          📥 ลากการ์ดมาวางในช่องนี้ (แตะการ์ดในช่องเพื่อเอาออก)
+        </div>
+        <div class="slot-row" id="slotRow"></div>
+      </div>
+
+      <div class="hand-grid" id="handGrid"></div>
+
+      <div class="feedback" id="feedback">
+        พร้อมเล่น! ลากการ์ดที่ถูกวางในช่อง แล้วกดจบเทิร์น (ถูก: +0.5♥, ผิด: -1.0♥, HP 0 = จบเกม)
+      </div>
+
+      <div class="action-bar">
+        <button class="sticker-btn st-paper" id="btnClearPick">ล้างการ์ด</button>
+        <button class="sticker-btn st-lime" id="btnEndTurn" style="padding:10px 20px; font-size:14px;">
+          จบเทิร์น &amp; รีการ์ดใหม่
+        </button>
+      </div>
+    </div>
+
+    <div class="overlay" id="lobbyOverlay">
+      <div class="modal sticker">
+        <div class="tag-sticker st-gold" style="align-self:center; font-size:15px;">ATRIS QUIZ DUEL</div>
+        <div style="font-size:12.5px; font-weight:700; line-height:1.55;">
+          • UI สไตล์ <b>ATRIS Sticker</b> + เสียงซินธ์/เอฟเฟกต์ WebAudio<br/>
+          • <b>ลากการ์ดวางกี่ใบก็ได้</b> (ห้ามมีใบผิด) • คะแนนตามจำนวนใบที่ถูก<br/>
+          • ตอบถูก: เอฟเฟกต์เขียว, +1 แต้ม, ⚡+1, <b>ฟื้นเลือด +0.5 หัวใจ</b> (สูงสุด 5.0)<br/>
+          • ตอบผิด: เอฟเฟกต์แดง, โดนโจมตี -1.0 หัวใจ, -1 แต้ม • <b>HP หมด = จบเกม!</b>
+        </div>
+        <input class="input" id="nameInput" value="BOY" maxlength="14" placeholder="ชื่อผู้เล่น" />
+        <div style="display:flex; gap:8px;">
+          <button class="sticker-btn st-lime" id="btnSolo" style="flex:1; padding:10px;">เล่นคนเดียว / บอท</button>
+          <button class="sticker-btn st-gold" id="btnCreate" style="flex:1; padding:10px;">สร้างห้องออนไลน์</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <input class="input" id="codeInput" placeholder="รหัสห้อง เช่น SP1234" maxlength="10" style="text-transform:uppercase;" />
+          <button class="sticker-btn st-cyan" id="btnJoin" style="padding:10px 14px;">เข้าห้อง</button>
+        </div>
+        <div id="lobbyStatus" style="font-size:12px; font-weight:900; color:#0f172a;">สถานะ: พร้อมเริ่ม</div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="gameOverOverlay">
+      <div class="modal sticker" style="text-align:center;">
+        <div class="big-gameover" id="goTitle">GAME OVER</div>
+        <div id="goDetail" style="font-size:13.5px; font-weight:800; line-height:1.5;"></div>
+        <button class="sticker-btn st-lime" id="btnRestart" style="padding:11px; font-size:14px;">เล่นใหม่อีกครั้ง</button>
+        <button class="sticker-btn st-paper" id="btnBackLobby" style="padding:9px; font-size:13px;">กลับหน้าห้อง</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="drag-ghost" id="dragGhost" style="display:none;"></div>
+
+  <script>
+    (() => {
+      const WS_URL = (location.protocol === "https:" ? "wss://" : "ws://") + location.host;
+      const MAX_HP = 5.0;
+      const TARGET_SCORE = 10;
+
+      const LOCAL_BANK = [
+        {
+          prompt: "คำถาม: เลือกการ์ดที่ควรลงถังขยะ / กำจัดอย่างถูกต้อง (เลือก 2 ใบ)",
+          pick: 2,
+          explain: "ซองบุหรี่ไฟฟ้าและเข็มฉีดยาใช้แล้วต้องแยกทิ้งอย่างปลอดภัย",
+          cards: [
+            { id: "c1", name: "ซองบุหรี่ไฟฟ้า", tag: "ขยะอันตราย", art: "🧪", ok: true },
+            { id: "c2", name: "เข็มฉีดยาใช้แล้ว", tag: "ติดเชื้อ", art: "💉", ok: true },
+            { id: "c3", name: "น้ำดื่มสะอาด", tag: "เครื่องดื่ม", art: "💧", ok: false },
+            { id: "c4", name: "สมุดจดเลกเชอร์", tag: "การเรียน", art: "📘", ok: false },
+            { id: "c5", name: "แอปเปิลสด", tag: "ผลไม้", art: "🍎", ok: false },
+            { id: "c6", name: "ถุงมือยาง", tag: "อุปกรณ์", art: "🧤", ok: false }
+          ]
+        },
+        {
+          prompt: "คำถาม: สารใดจัดเป็นสารเสพติดหรือมีฤทธิ์กด/กระตุ้นประสาท? (เลือก 2 ใบ)",
+          pick: 2,
+          explain: "เฮโรอีนกดประสาทส่วนกลาง และยาบ้ากระตุ้นประสาทอย่างรุนแรง",
+          cards: [
+            { id: "c1", name: "เฮโรอีน", tag: "กดประสาท", art: "⚠️", ok: true },
+            { id: "c2", name: "ยาบ้า", tag: "กระตุ้น", art: "⚡", ok: true },
+            { id: "c3", name: "วิตามินซี", tag: "อาหารเสริม", art: "🍊", ok: false },
+            { id: "c4", name: "นมสด", tag: "โภชนาการ", art: "🥛", ok: false },
+            { id: "c5", name: "ชาเขียวไม่หวาน", tag: "สมุนไพร", art: "🍵", ok: false },
+            { id: "c6", name: "เกลือแร่ ORS", tag: "การแพทย์", art: "🩺", ok: false }
+          ]
+        },
+        {
+          prompt: "คำถาม: วิธีรับมือความอยากสารเสพติดอย่างปลอดภัย (เลือก 2 ใบ)",
+          pick: 2,
+          explain: "การขอคำปรึกษา (1165) และการฝึกหายใจมีสติช่วยลดแรงกระตุ้นได้จริง",
+          cards: [
+            { id: "c1", name: "โทรสายด่วน 1165", tag: "ช่วยเหลือ", art: "📞", ok: true },
+            { id: "c2", name: "หายใจ 4-4-4", tag: "สติ", art: "🌬️", ok: true },
+            { id: "c3", name: "ลองเสพเพิ่ม", tag: "อันตราย", art: "🚫", ok: false },
+            { id: "c4", name: "รับฝากของแปลก", tag: "เสี่ยง", art: "📦", ok: false },
+            { id: "c5", name: "ดื่มเหล้ากลบ", tag: "ซ้ำเติม", art: "🍻", ok: false },
+            { id: "c6", name: "อดนอนหนัก", tag: "ทรุด", art: "😵", ok: false }
+          ]
+        },
+        {
+          prompt: "คำถาม: ผลกระทบจากการใช้สารระเหย / ทินเนอร์ (เลือก 1 ใบ)",
+          pick: 1,
+          explain: "สารระเหยทำลายเนื้อเยื่อสมอง ตับ และไตอย่างรุนแรง",
+          cards: [
+            { id: "c1", name: "สมองและตับพัง", tag: "พิษร้าย", art: "🧠", ok: true },
+            { id: "c2", name: "ปอดแข็งแรงขึ้น", tag: "เข้าใจผิด", art: "🫁", ok: false },
+            { id: "c3", name: "สายตาคมขึ้น", tag: "เข้าใจผิด", art: "👁️", ok: false },
+            { id: "c4", name: "ฟันขาวถาวร", tag: "เข้าใจผิด", art: "🦷", ok: false },
+            { id: "c5", name: "เพิ่มส่วนสูง", tag: "เข้าใจผิด", art: "📏", ok: false }
+          ]
+        }
+      ];
+
+      const state = {
+        mode: "solo",
+        round: 0,
+        deck: null,
+        picked: [],
+        hp: MAX_HP,
+        score: 0,
+        volt: 0,
+        rivalName: "RIVAL",
+        rivalHp: MAX_HP,
+        rivalScore: 0,
+        room: "",
+        ws: null,
+        soundOn: true,
+        gameOver: false
+      };
+
+      const el = {
+        pName: document.getElementById("pName"),
+        pHp: document.getElementById("pHp"),
+        pScore: document.getElementById("pScore"),
+        pVolt: document.getElementById("pVolt"),
+        rivalHud: document.getElementById("rivalHud"),
+        roomBadge: document.getElementById("roomBadge"),
+        qPrompt: document.getElementById("qPrompt"),
+        pickBadge: document.getElementById("pickBadge"),
+        dropZone: document.getElementById("dropZone"),
+        slotRow: document.getElementById("slotRow"),
+        handGrid: document.getElementById("handGrid"),
+        feedback: document.getElementById("feedback"),
+        lobbyOverlay: document.getElementById("lobbyOverlay"),
+        gameOverOverlay: document.getElementById("gameOverOverlay"),
+        goTitle: document.getElementById("goTitle"),
+        goDetail: document.getElementById("goDetail"),
+        lobbyStatus: document.getElementById("lobbyStatus"),
+        nameInput: document.getElementById("nameInput"),
+        codeInput: document.getElementById("codeInput"),
+        dragGhost: document.getElementById("dragGhost"),
+        btnSound: document.getElementById("btnSound")
+      };
+
+      // WebAudio synth sound effects (no external files needed)
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!state.soundOn) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+      function sfx(freq, dur = 0.09, type = "triangle", gainVal = 0.08, slideTo = null) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        try {
+          const t = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.exponentialRampToValueAtTime(gainVal, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(t); osc.stop(t + dur + 0.02);
+        } catch (_) {}
+      }
+      function sfxDrop() { sfx(580, 0.07, "triangle", 0.07, 820); }
+      function sfxOk() { sfx(523, 0.1, "triangle", 0.09); setTimeout(() => sfx(784, 0.16, "triangle", 0.09), 90); }
+      function sfxBad() { sfx(240, 0.14, "sawtooth", 0.08, 120); }
+      function sfxKO() { sfx(220, 0.22, "sawtooth", 0.1, 70); }
+
+      function heartsText(hp) {
+        const safe = Math.max(0, Math.min(MAX_HP, hp));
+        const full = Math.floor(safe);
+        const half = (safe - full) >= 0.5 ? 1 : 0;
+        return "♥".repeat(full) + (half ? "♡" : "") + ` (${safe.toFixed(1)})`;
+      }
+
+      function renderHud() {
+        el.pName.textContent = (el.nameInput.value || "BOY").trim().toUpperCase();
+        el.pHp.textContent = heartsText(state.hp);
+        el.pScore.textContent = `แต้ม: ${state.score}/${TARGET_SCORE}`;
+        el.pVolt.textContent = `⚡ ${state.volt}`;
+        el.rivalHud.textContent = `${state.rivalName}: ${state.rivalHp.toFixed(1)}♥ | ${state.rivalScore}`;
+        el.roomBadge.textContent = state.mode === "online" ? `ROOM: ${state.room}` : "OFFLINE";
+      }
+
+      function checkGameOver() {
+        if (state.gameOver) return true;
+        if (state.hp <= 0) {
+          state.gameOver = true;
+          sfxKO();
+          el.goTitle.textContent = "HP หมด — จบเกม!";
+          el.goDetail.textContent = `คะแนนของคุณ: ${state.score}/${TARGET_SCORE} | ไฟฟ้า: ⚡${state.volt}`;
+          el.gameOverOverlay.classList.remove("hidden");
+          return true;
+        }
+        if (state.score >= TARGET_SCORE) {
+          state.gameOver = true;
+          sfxOk();
+          el.goTitle.textContent = "YOU WIN!";
+          el.goDetail.textContent = `ทำครบ ${TARGET_SCORE} แต้ม! เลือดคงเหลือ ${state.hp.toFixed(1)}♥`;
+          el.gameOverOverlay.classList.remove("hidden");
+          return true;
+        }
+        return false;
+      }
+
+      function makeLocalDeck(idx) {
+        const base = LOCAL_BANK[idx % LOCAL_BANK.length];
+        const cards = base.cards.map(c => ({ ...c }));
+        for (let i = cards.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [cards[i], cards[j]] = [cards[j], cards[i]];
+        }
+        return { ...base, cards };
+      }
+
+      function loadDeck(deck) {
+        state.deck = deck;
+        state.picked = [];
+        el.qPrompt.textContent = deck.prompt;
+        renderHand();
+      }
+
+      function placeCardInZone(cardId) {
+        if (!state.deck || state.gameOver) return;
+        if (state.picked.includes(cardId)) return;
+        state.picked.push(cardId);
+        sfxDrop();
+        renderHand();
+      }
+
+      function removeCardFromZone(cardId) {
+        state.picked = state.picked.filter(id => id !== cardId);
+        sfx(420, 0.06, "sine", 0.06);
+        renderHand();
+      }
+
+      function attachPointerDrag(cardEl, cardData) {
+        let dragging = false;
+        let startX = 0, startY = 0;
+
+        const onMove = (ev) => {
+          const dx = ev.clientX - startX;
+          const dy = ev.clientY - startY;
+          if (!dragging && Math.hypot(dx, dy) > 8) {
+            dragging = true;
+            cardEl.classList.add("dragging");
+            el.dragGhost.textContent = `${cardData.art} ${cardData.name}`;
+            el.dragGhost.style.display = "flex";
+          }
+          if (!dragging) return;
+          el.dragGhost.style.left = ev.clientX + "px";
+          el.dragGhost.style.top = ev.clientY + "px";
+
+          const rect = el.dropZone.getBoundingClientRect();
+          const over = ev.clientX >= rect.left && ev.clientX <= rect.right &&
+                       ev.clientY >= rect.top && ev.clientY <= rect.bottom;
+          el.dropZone.classList.toggle("drag-over", over);
+        };
+
+        const onUp = (ev) => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+          el.dragGhost.style.display = "none";
+          cardEl.classList.remove("dragging");
+          el.dropZone.classList.remove("drag-over");
+
+          if (dragging) {
+            const rect = el.dropZone.getBoundingClientRect();
+            const over = ev.clientX >= rect.left && ev.clientX <= rect.right &&
+                         ev.clientY >= rect.top && ev.clientY <= rect.bottom;
+            if (over) placeCardInZone(cardData.id);
+          }
+        };
+
+        cardEl.addEventListener("pointerdown", (ev) => {
+          if (ev.button !== 0 && ev.pointerType === "mouse") return;
+          ensureAudio();
+          startX = ev.clientX;
+          startY = ev.clientY;
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
+        });
+      }
+
+      function renderHand() {
+        const deck = state.deck;
+        if (!deck) return;
+        el.pickBadge.textContent = `วางแล้ว ${state.picked.length} ใบ (เป้า ${deck.pick})`;
+        el.slotRow.innerHTML = "";
+        state.picked.forEach(id => {
+          const c = deck.cards.find(x => x.id === id);
+          if (!c) return;
+          const chip = document.createElement("button");
+          chip.className = "slot-chip";
+          chip.textContent = `${c.art} ${c.name} ✕`;
+          chip.onclick = () => removeCardFromZone(id);
+          el.slotRow.appendChild(chip);
+        });
+
+        el.handGrid.innerHTML = "";
+        deck.cards.forEach(c => {
+          const inZone = state.picked.includes(c.id);
+          const card = document.createElement("div");
+          card.className = "card" + (inZone ? " selected" : "");
+          card.innerHTML = `
+            <div class="card-art">${c.art}</div>
+            <div class="card-name">${c.name}</div>
+            <div class="card-tag">${c.tag}</div>
+          `;
+          attachPointerDrag(card, c);
+          el.handGrid.appendChild(card);
+        });
+      }
+
+      function triggerFx(ok, text) {
+        el.dropZone.classList.remove("fx-ok", "fx-bad");
+        void el.dropZone.offsetWidth;
+        el.dropZone.classList.add(ok ? "fx-ok" : "fx-bad");
+        el.feedback.className = "feedback " + (ok ? "ok" : "bad");
+        el.feedback.textContent = text;
+        if (ok) sfxOk(); else sfxBad();
+      }
+
+      function endTurn() {
+        if (!state.deck || state.gameOver) return;
+        if (state.picked.length === 0) {
+          sfxBad();
+          el.feedback.className = "feedback bad";
+          el.feedback.textContent = "ต้องลากการ์ดวางบนช่องคำตอบก่อนกดจบเทิร์น!";
+          return;
+        }
+        if (state.mode === "online" && state.ws && state.ws.readyState === WebSocket.OPEN) {
+          state.ws.send(JSON.stringify({ type: "end_turn", pickedIds: state.picked }));
+          return;
+        }
+        const cardMap = new Map(state.deck.cards.map(c => [c.id, c]));
+        const pickedCards = state.picked.map(id => cardMap.get(id)).filter(Boolean);
+        const wrongCards = pickedCards.filter(c => !c.ok);
+        const correctCards = pickedCards.filter(c => c.ok);
+        const isValid = wrongCards.length === 0 && correctCards.length > 0;
+
+        if (isValid) {
+          const gained = correctCards.length;
+          state.score += gained;
+          state.volt += gained;
+          state.hp = Math.min(MAX_HP, Number((state.hp + 0.5).toFixed(1)));
+          triggerFx(true, `ถูกต้อง! (ไม่มีใบผิด ${gained} ใบ) +${gained} แต้ม, ⚡+${gained}, ฟื้นเลือด +0.5♥ — ${state.deck.explain}`);
+        } else {
+          state.score = Math.max(0, state.score - 1);
+          state.hp = Math.max(0, Number((state.hp - 1.0).toFixed(1)));
+          triggerFx(false, `ผิด! (มีใบผิด ${wrongCards.length} ใบ) โดนโจมตี -1.0♥, -1 แต้ม — ${state.deck.explain}`);
+        }
+
+        if (Math.random() < 0.55) state.rivalScore += 1;
+        else state.rivalHp = Math.max(0, Number((state.rivalHp - 0.5).toFixed(1)));
+
+        state.round += 1;
+        renderHud();
+        if (checkGameOver()) return;
+        loadDeck(makeLocalDeck(state.round));
+      }
+
+      function connectWs(action, code) {
+        const name = (el.nameInput.value || "BOY").trim().toUpperCase();
+        const ws = new WebSocket(WS_URL);
+        state.ws = ws;
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ type: "hello", name }));
+          ws.send(JSON.stringify({ type: action, code }));
+        };
+        ws.onmessage = ev => {
+          let m;
+          try { m = JSON.parse(ev.data); } catch { return; }
+          if (m.type === "room_created") {
+            state.room = m.code;
+            el.lobbyStatus.textContent = `สร้างห้อง ${m.code} แล้ว — รอผู้เล่นคนที่ 2`;
+          } else if (m.type === "matched") {
+            state.mode = "online";
+            state.room = m.code;
+            state.rivalName = (m.opponent && m.opponent.name) || "RIVAL";
+            state.hp = MAX_HP; state.score = 0; state.volt = 0; state.gameOver = false;
+            el.lobbyOverlay.classList.add("hidden");
+            el.gameOverOverlay.classList.add("hidden");
+            renderHud();
+            loadDeck(m.deck);
+          } else if (m.type === "turn_result") {
+            state.hp = m.hp; state.score = m.score; state.volt = m.volt;
+            triggerFx(m.ok, m.ok ? `ถูกต้อง! ฟื้นเลือด +0.5♥ — ${m.explain}` : `ผิด! โดนโจมตี -1.0♥ — ${m.explain}`);
+            renderHud();
+            if (checkGameOver()) return;
+            loadDeck(m.nextDeck);
+          } else if (m.type === "opponent_state") {
+            state.rivalName = m.name;
+            state.rivalHp = m.hp;
+            state.rivalScore = m.score;
+            renderHud();
+          } else if (m.type === "match_end") {
+            state.gameOver = true;
+            el.goTitle.textContent = m.winner === name ? "YOU WIN!" : "GAME OVER";
+            el.goDetail.textContent = `ผู้ชนะ: ${m.winner}`;
+            el.gameOverOverlay.classList.remove("hidden");
+          } else if (m.type === "room_error") {
+            el.lobbyStatus.textContent = m.message;
+          }
+        };
+        ws.onerror = () => {
+          el.lobbyStatus.textContent = "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — เล่นโหมดออฟไลน์ได้";
+        };
+      }
+
+      function resetSolo() {
+        state.mode = "solo";
+        state.hp = MAX_HP; state.score = 0; state.volt = 0;
+        state.rivalHp = MAX_HP; state.rivalScore = 0;
+        state.gameOver = false;
+        el.lobbyOverlay.classList.add("hidden");
+        el.gameOverOverlay.classList.add("hidden");
+        renderHud();
+        loadDeck(makeLocalDeck(state.round));
+      }
+
+      document.getElementById("btnSound").onclick = () => {
+        state.soundOn = !state.soundOn;
+        el.btnSound.textContent = state.soundOn ? "🔊 ON" : "🔇 OFF";
+        if (state.soundOn) sfxDrop();
+      };
+      document.getElementById("btnClearPick").onclick = () => { state.picked = []; renderHand(); };
+      document.getElementById("btnEndTurn").onclick = endTurn;
+      document.getElementById("btnLobby").onclick = () => el.lobbyOverlay.classList.remove("hidden");
+      document.getElementById("btnSolo").onclick = resetSolo;
+      document.getElementById("btnRestart").onclick = resetSolo;
+      document.getElementById("btnBackLobby").onclick = () => {
+        el.gameOverOverlay.classList.add("hidden");
+        el.lobbyOverlay.classList.remove("hidden");
+      };
+      document.getElementById("btnCreate").onclick = () => {
+        const code = (el.codeInput.value || "SP" + Math.floor(1000 + Math.random() * 9000)).toUpperCase();
+        connectWs("create_room", code);
+      };
+      document.getElementById("btnJoin").onclick = () => {
+        const code = (el.codeInput.value || "").trim().toUpperCase();
+        if (!code) { el.lobbyStatus.textContent = "กรอกรหัสห้องก่อน"; return; }
+        connectWs("join_room", code);
+      };
+
+      renderHud();
+      loadDeck(makeLocalDeck(0));
+    })();
+  </script>
 </body>
 </html>

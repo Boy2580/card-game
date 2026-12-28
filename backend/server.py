@@ -198,13 +198,6 @@ def handle_ws(conn, addr):
                 ws_send(p1["conn"], {"type": "matched", "code": code, "opponent": {"name": p2["name"]}, "deck": deck})
                 ws_send(p2["conn"], {"type": "matched", "code": code, "opponent": {"name": p1["name"]}, "deck": deck})
 
-            elif mtype == "relay":
-                with LOCK:
-                    room = ROOMS.get(client["room"])
-                    for p in (room["players"] if room else []):
-                        if p is not client:
-                            ws_send(p["conn"], msg)
-
             elif mtype == "end_turn":
                 code = client["room"]
                 picked_ids = list(msg.get("pickedIds") or [])
@@ -267,11 +260,6 @@ def handle_ws(conn, addr):
                 room = ROOMS.get(code)
                 if room and client in room["players"]:
                     room["players"].remove(client)
-                    for p in room["players"]:
-                        try:
-                            ws_send(p["conn"], {"type": "opp_left"})
-                        except OSError:
-                            pass
         try:
             conn.close()
         except Exception:
