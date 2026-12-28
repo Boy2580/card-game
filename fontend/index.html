@@ -3,237 +3,340 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SPIRE QUIZ DUEL — Card Battle Edition</title>
+  <title>ATRIS QUIZ DUEL — Sticker Card Battle</title>
   <style>
     :root {
-      --bg: #0b0e17;
-      --panel: #151b2b;
-      --panel-2: #1e273d;
-      --ink: #f8fafc;
-      --muted: #94a3b8;
-      --line: rgba(148, 163, 184, 0.24);
-      --gold: #f59e0b;
-      --emerald: #10b981;
-      --rose: #f43f5e;
+      --bg: #14121d;
+      --paper: #f6f0e2;
+      --ink: #17151f;
+      --sticker-border: #14121d;
       --cyan: #22d3ee;
       --violet: #a855f7;
+      --amber: #fbbf24;
+      --emerald: #10b981;
+      --rose: #f43f5e;
     }
-    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       background:
-        radial-gradient(circle at 20% 10%, rgba(168, 85, 247, 0.18), transparent 42%),
-        radial-gradient(circle at 80% 85%, rgba(16, 185, 129, 0.15), transparent 45%),
+        radial-gradient(circle at 18% 12%, rgba(34, 211, 238, 0.22), transparent 42%),
+        radial-gradient(circle at 82% 84%, rgba(168, 85, 247, 0.24), transparent 46%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 14px),
         var(--bg);
       color: var(--ink);
       font-family: "Segoe UI", system-ui, "Noto Sans Thai", sans-serif;
       display: flex; align-items: center; justify-content: center;
       overflow: hidden;
     }
+
+    /* ATRIS Sticker UI primitives */
+    .sticker {
+      background: var(--paper);
+      color: var(--ink);
+      border: 3px solid var(--sticker-border);
+      border-radius: 16px;
+      box-shadow: 0 5px 0 var(--sticker-border);
+    }
+    .sticker-btn {
+      cursor: pointer;
+      border: 3px solid var(--sticker-border);
+      border-radius: 13px;
+      box-shadow: 0 4px 0 var(--sticker-border);
+      font-family: inherit;
+      font-weight: 900;
+      color: var(--ink);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+    .sticker-btn:hover:not(:disabled) { filter: brightness(1.04); transform: translateY(-1px); }
+    .sticker-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--sticker-border);
+    }
+    .sticker-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .st-lime { background: #4ade80; }
+    .st-gold { background: #facc15; }
+    .st-cyan { background: #38bdf8; }
+    .st-rose { background: #fb7185; color: #111; }
+    .st-violet { background: #c084fc; }
+    .st-paper { background: #fffbf2; }
+
     .app {
-      width: min(100vw, 960px);
-      height: min(100vh, 720px);
-      background: linear-gradient(180deg, #121828 0%, #0c101b 100%);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      border-radius: 20px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
-      display: flex; flex-direction: column;
-      overflow: hidden;
+      width: min(100vw, 980px);
+      height: min(100vh, 760px);
+      padding: 12px;
+      display: flex; flex-direction: column; gap: 10px;
       position: relative;
     }
+
     .top-hud {
-      padding: 10px 14px;
-      background: rgba(21, 27, 43, 0.95);
-      border-bottom: 1px solid var(--line);
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      padding: 10px 12px;
+      display: flex; flex-wrap: wrap; gap: 8px;
+      align-items: center; justify-content: space-between;
     }
-    .hud-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .pill {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid var(--line);
+    .hud-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .tag-sticker {
+      background: #fff;
+      border: 2.5px solid var(--sticker-border);
       border-radius: 999px;
-      padding: 5px 12px;
-      font-size: 12px; font-weight: 700;
+      padding: 4px 11px;
+      font-size: 12px; font-weight: 900;
+      box-shadow: 0 2px 0 var(--sticker-border);
     }
-    .hp-hearts { color: #fb7185; letter-spacing: 1px; }
-    .btn {
-      cursor: pointer; border: 1px solid rgba(255,255,255,0.16);
-      border-radius: 10px; padding: 8px 14px;
-      font-family: inherit; font-weight: 800; font-size: 12px; color: #fff;
-      transition: transform 0.12s ease, filter 0.12s ease;
-    }
-    .btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-emerald { background: linear-gradient(135deg, #10b981, #059669); }
-    .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #090d16; }
-    .btn-slate { background: linear-gradient(180deg, #273552, #1a2438); }
-    .btn-rose { background: linear-gradient(135deg, #f43f5e, #be123c); }
+    .hp-tag { background: #ffe4e6; color: #9f1239; }
+    .volt-tag { background: #fef08a; color: #854d0e; }
 
     .stage {
-      flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+      flex: 1;
+      padding: 12px;
+      display: flex; flex-direction: column; gap: 10px;
+      overflow-y: auto;
+      background:
+        radial-gradient(circle at 88% 12%, rgba(250, 204, 21, 0.22), transparent 34%),
+        #efe7d6;
     }
-    .enemy-banner {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 14px; border-radius: 14px;
-      background: linear-gradient(90deg, rgba(168,85,247,0.18), rgba(34,211,238,0.12));
-      border: 1px solid rgba(168,85,247,0.35);
+
+    .q-banner {
+      background: #fff;
+      border: 3px solid var(--sticker-border);
+      border-radius: 14px;
+      box-shadow: 0 4px 0 var(--sticker-border);
+      padding: 11px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .q-prompt { font-size: 15px; font-weight: 800; line-height: 1.45; }
-    .q-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .q-prompt { font-size: 15px; font-weight: 900; line-height: 1.4; }
+    .q-sub { font-size: 12px; font-weight: 700; color: #475569; margin-top: 2px; }
 
     .drop-zone {
-      min-height: 92px;
+      min-height: 98px;
       padding: 10px 12px;
-      border-radius: 14px;
-      border: 2px dashed rgba(34, 211, 238, 0.55);
-      background: rgba(15, 23, 42, 0.72);
+      border-radius: 15px;
+      border: 3px dashed #0f172a;
+      background: rgba(255, 255, 255, 0.78);
       display: flex; flex-direction: column; gap: 8px;
-      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+      transition: transform 0.12s, background 0.15s, box-shadow 0.15s;
     }
     .drop-zone.drag-over {
-      border-color: var(--emerald);
-      background: rgba(16, 185, 129, 0.14);
-      box-shadow: 0 0 24px rgba(16, 185, 129, 0.25);
+      background: #bbf7d0;
+      border-style: solid;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.35);
+      transform: scale(1.008);
     }
     .drop-zone.fx-ok {
-      border-color: var(--emerald);
-      background: rgba(16, 185, 129, 0.26);
-      box-shadow: 0 0 32px rgba(16, 185, 129, 0.55);
+      background: #86efac;
+      border-style: solid;
+      box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.55);
     }
     .drop-zone.fx-bad {
-      border-color: var(--rose);
-      background: rgba(244, 63, 94, 0.26);
-      box-shadow: 0 0 32px rgba(244, 63, 94, 0.55);
+      background: #fda4af;
+      border-style: solid;
+      box-shadow: 0 0 0 5px rgba(244, 63, 94, 0.55);
     }
-    .slot-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .slot-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 36px; }
     .slot-chip {
-      padding: 6px 10px; border-radius: 10px;
-      background: rgba(34, 211, 238, 0.16);
-      border: 1px solid rgba(34, 211, 238, 0.55);
-      font-size: 12px; font-weight: 800; cursor: pointer;
+      cursor: pointer;
+      background: #fef08a;
+      border: 2.5px solid var(--sticker-border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px; font-weight: 900;
+      box-shadow: 0 3px 0 var(--sticker-border);
     }
 
     .hand-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
       gap: 10px;
     }
     .card {
       position: relative;
-      padding: 12px;
-      border-radius: 14px;
-      background: linear-gradient(180deg, #1f2a44 0%, #141c2f 100%);
-      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 11px 10px;
+      border-radius: 16px;
+      background: #fffdf7;
+      border: 3px solid var(--sticker-border);
+      box-shadow: 0 5px 0 var(--sticker-border);
       cursor: grab;
-      display: flex; flex-direction: column; gap: 6px;
-      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      touch-action: none;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
-    .card:hover { transform: translateY(-4px); border-color: var(--gold); box-shadow: 0 12px 24px rgba(0,0,0,0.45); }
+    .card:hover { transform: translateY(-4px) rotate(-0.8deg); }
     .card.selected {
-      border-color: var(--emerald);
-      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.45), 0 10px 22px rgba(16,185,129,0.22);
+      background: #dcfce7;
+      box-shadow: 0 0 0 3px #10b981, 0 5px 0 var(--sticker-border);
       transform: translateY(-4px);
     }
-    .card-art { font-size: 28px; text-align: center; }
-    .card-name { font-size: 13px; font-weight: 800; text-align: center; }
-    .card-tag {
-      align-self: center;
-      font-size: 10px; font-weight: 700;
-      padding: 2px 8px; border-radius: 999px;
-      background: rgba(148, 163, 184, 0.16); color: var(--muted);
+    .card.dragging {
+      opacity: 0.35;
     }
+    .card-art {
+      width: 48px; height: 48px;
+      display: grid; place-items: center;
+      font-size: 28px;
+      background: #fef3c7;
+      border: 2.5px solid var(--sticker-border);
+      border-radius: 14px;
+      transform: rotate(-3deg);
+    }
+    .card-name { font-size: 13px; font-weight: 900; text-align: center; line-height: 1.25; }
+    .card-tag {
+      font-size: 10px; font-weight: 900;
+      padding: 2px 9px; border-radius: 999px;
+      border: 2px solid var(--sticker-border);
+      background: #e0f2fe;
+    }
+
+    /* Floating touch/pointer drag ghost */
+    .drag-ghost {
+      position: fixed;
+      z-index: 999;
+      pointer-events: none;
+      padding: 10px 12px;
+      border-radius: 15px;
+      background: #fef08a;
+      border: 3px solid var(--sticker-border);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 900; font-size: 13px;
+      transform: translate(-50%, -50%) rotate(-3deg);
+    }
+
+    .feedback {
+      font-size: 13px; font-weight: 800;
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: 2.5px solid var(--sticker-border);
+      background: #fff;
+      box-shadow: 0 3px 0 var(--sticker-border);
+    }
+    .feedback.ok { background: #dcfce7; color: #065f46; }
+    .feedback.bad { background: #ffe4e6; color: #9f1239; }
 
     .action-bar {
       display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap;
     }
-    .feedback {
-      font-size: 13px; font-weight: 700; padding: 10px 12px; border-radius: 12px;
-      background: rgba(15, 23, 42, 0.8); border: 1px solid var(--line);
-    }
-    .feedback.ok { border-color: var(--emerald); color: #a7f3d0; }
-    .feedback.bad { border-color: var(--rose); color: #fecdd3; }
 
     .overlay {
-      position: absolute; inset: 0; background: rgba(6, 9, 17, 0.85);
-      backdrop-filter: blur(6px);
-      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20;
+      position: absolute; inset: 0;
+      background: rgba(15, 13, 24, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 50;
     }
     .overlay.hidden { display: none; }
     .modal {
-      width: 100%; max-width: 420px; padding: 18px; border-radius: 18px;
-      background: var(--panel); border: 1px solid rgba(245, 158, 11, 0.45);
+      width: 100%; max-width: 430px;
+      padding: 18px;
       display: flex; flex-direction: column; gap: 10px;
     }
     .input {
-      width: 100%; padding: 10px 12px; border-radius: 10px;
-      border: 1px solid var(--line); background: #0b101b; color: #fff; font-weight: 700;
+      width: 100%; padding: 10px 12px;
+      border-radius: 12px;
+      border: 3px solid var(--sticker-border);
+      background: #fff; color: var(--ink);
+      font-weight: 800; font-size: 13px;
+    }
+    .big-gameover {
+      font-size: 28px; font-weight: 900; text-align: center;
+      color: #be123c;
+      text-shadow: 0 2px 0 #fff;
+    }
+
+    @media (max-width: 640px) {
+      .app { padding: 8px; height: 100dvh; border-radius: 0; }
+      .hand-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .q-prompt { font-size: 13.5px; }
+      .sticker-btn { padding: 8px 11px; font-size: 12px; }
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <div class="top-hud">
+    <div class="top-hud sticker">
       <div class="hud-group">
-        <span class="pill" id="pName">BOY</span>
-        <span class="pill hp-hearts" id="pHp">♥♥♥♥♥ (5.0)</span>
-        <span class="pill" id="pScore">แต้ม: 0/10</span>
-        <span class="pill" id="pVolt">⚡ 0</span>
+        <span class="tag-sticker" id="pName">BOY</span>
+        <span class="tag-sticker hp-tag" id="pHp">♥♥♥♥♥ (5.0)</span>
+        <span class="tag-sticker" id="pScore">แต้ม: 0/10</span>
+        <span class="tag-sticker volt-tag" id="pVolt">⚡ 0</span>
       </div>
       <div class="hud-group">
-        <span class="pill" id="rivalHud">RIVAL: ♥♥♥♥♥ | 0</span>
-        <span class="pill" id="roomBadge">OFFLINE</span>
-        <button class="btn btn-slate" id="btnLobby">ห้อง/โหมด</button>
+        <span class="tag-sticker" id="rivalHud">RIVAL: 5.0♥ | 0</span>
+        <span class="tag-sticker" id="roomBadge">OFFLINE</span>
+        <button class="sticker-btn st-cyan" id="btnSound" title="เสียง">🔊 ON</button>
+        <button class="sticker-btn st-gold" id="btnLobby">ห้อง/โหมด</button>
       </div>
     </div>
 
-    <div class="stage">
-      <div class="enemy-banner">
+    <div class="stage sticker">
+      <div class="q-banner">
         <div>
           <div class="q-prompt" id="qPrompt">กำลังโหลดคำถาม...</div>
-          <div class="q-sub" id="qSub">ลากการ์ดลงช่องคำตอบ หรือคลิกเลือกการ์ด แล้วกด "จบเทิร์น"</div>
+          <div class="q-sub">ลากการ์ดลงช่องคำตอบ (รองรับนิ้วมือบนมือถือ) แล้วกด "จบเทิร์น"</div>
         </div>
-        <span class="pill" id="pickBadge">เลือก 0/2</span>
+        <span class="tag-sticker volt-tag" id="pickBadge">เลือก 0/2</span>
       </div>
 
       <div class="drop-zone" id="dropZone">
-        <div style="font-size:12px; font-weight:800; color:var(--cyan);">
-          📥 โซนวางการ์ดคำตอบ (คลิกการ์ดในช่องนี้เพื่อเอาออกได้)
+        <div style="font-size:12px; font-weight:900;">
+          📥 ลากการ์ดมาวางในช่องนี้ (แตะการ์ดในช่องเพื่อเอาออก)
         </div>
         <div class="slot-row" id="slotRow"></div>
       </div>
 
       <div class="hand-grid" id="handGrid"></div>
 
-      <div class="feedback" id="feedback">พร้อมเล่น! ตอบถูกครบตามโจทย์จะฟื้นเลือด +0.5 หัวใจ (สูงสุด 5.0) และบวกแต้ม/ไฟฟ้า</div>
+      <div class="feedback" id="feedback">
+        พร้อมเล่น! ลากการ์ดที่ถูกวางในช่อง แล้วกดจบเทิร์น (ถูก: +0.5♥, ผิด: -1.0♥, HP 0 = จบเกม)
+      </div>
 
       <div class="action-bar">
-        <button class="btn btn-slate" id="btnClearPick">ล้างการ์ดที่เลือก</button>
-        <button class="btn btn-emerald" id="btnEndTurn" style="padding:10px 20px; font-size:14px;">จบเทิร์น &amp; รีการ์ดใหม่</button>
+        <button class="sticker-btn st-paper" id="btnClearPick">ล้างการ์ด</button>
+        <button class="sticker-btn st-lime" id="btnEndTurn" style="padding:10px 20px; font-size:14px;">
+          จบเทิร์น &amp; รีการ์ดใหม่
+        </button>
       </div>
     </div>
 
     <div class="overlay" id="lobbyOverlay">
-      <div class="modal">
-        <h3 style="margin:0; color:var(--gold);">SPIRE QUIZ DUEL</h3>
-        <div style="font-size:12px; color:var(--muted); line-height:1.5;">
-          • แจกการ์ด 5-6 ใบต่อเทิร์น (สไตล์ Slay the Spire)<br/>
-          • เลือก/ลากการ์ดให้ตรงกับคำถาม แล้วกด <b>จบเทิร์น</b><br/>
-          • ถูก: เอฟเฟกต์เขียว, +1 แต้ม, ⚡+1, <b>ฟื้นเลือด +0.5 หัวใจ</b> (สูงสุด 5.0)<br/>
-          • ผิด: เอฟเฟกต์แดง, โดนโจมตี -1.0 หัวใจ, -1 แต้ม
+      <div class="modal sticker">
+        <div class="tag-sticker st-gold" style="align-self:center; font-size:15px;">ATRIS QUIZ DUEL</div>
+        <div style="font-size:12.5px; font-weight:700; line-height:1.55;">
+          • UI สไตล์ <b>ATRIS Sticker</b> + เสียงซินธ์/เอฟเฟกต์ WebAudio<br/>
+          • <b>ต้องลากการ์ดวางบนช่องคำตอบ</b> (รองรับทัชสกรีนมือถือ)<br/>
+          • ตอบถูก: เอฟเฟกต์เขียว, +1 แต้ม, ⚡+1, <b>ฟื้นเลือด +0.5 หัวใจ</b> (สูงสุด 5.0)<br/>
+          • ตอบผิด: เอฟเฟกต์แดง, โดนโจมตี -1.0 หัวใจ, -1 แต้ม • <b>HP หมด = จบเกม!</b>
         </div>
         <input class="input" id="nameInput" value="BOY" maxlength="14" placeholder="ชื่อผู้เล่น" />
         <div style="display:flex; gap:8px;">
-          <button class="btn btn-emerald" id="btnSolo" style="flex:1;">เล่นคนเดียว / บอท</button>
-          <button class="btn btn-gold" id="btnCreate" style="flex:1;">สร้างห้องออนไลน์</button>
+          <button class="sticker-btn st-lime" id="btnSolo" style="flex:1; padding:10px;">เล่นคนเดียว / บอท</button>
+          <button class="sticker-btn st-gold" id="btnCreate" style="flex:1; padding:10px;">สร้างห้องออนไลน์</button>
         </div>
         <div style="display:flex; gap:8px;">
           <input class="input" id="codeInput" placeholder="รหัสห้อง เช่น SP1234" maxlength="10" style="text-transform:uppercase;" />
-          <button class="btn btn-slate" id="btnJoin">เข้าห้อง</button>
+          <button class="sticker-btn st-cyan" id="btnJoin" style="padding:10px 14px;">เข้าห้อง</button>
         </div>
-        <div id="lobbyStatus" style="font-size:12px; color:var(--cyan); font-weight:700;">สถานะ: พร้อมเริ่ม</div>
+        <div id="lobbyStatus" style="font-size:12px; font-weight:900; color:#0f172a;">สถานะ: พร้อมเริ่ม</div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="gameOverOverlay">
+      <div class="modal sticker" style="text-align:center;">
+        <div class="big-gameover" id="goTitle">GAME OVER</div>
+        <div id="goDetail" style="font-size:13.5px; font-weight:800; line-height:1.5;"></div>
+        <button class="sticker-btn st-lime" id="btnRestart" style="padding:11px; font-size:14px;">เล่นใหม่อีกครั้ง</button>
+        <button class="sticker-btn st-paper" id="btnBackLobby" style="padding:9px; font-size:13px;">กลับหน้าห้อง</button>
       </div>
     </div>
   </div>
+
+  <div class="drag-ghost" id="dragGhost" style="display:none;"></div>
 
   <script>
     (() => {
@@ -307,7 +410,9 @@
         rivalHp: MAX_HP,
         rivalScore: 0,
         room: "",
-        ws: null
+        ws: null,
+        soundOn: true,
+        gameOver: false
       };
 
       const el = {
@@ -324,15 +429,55 @@
         handGrid: document.getElementById("handGrid"),
         feedback: document.getElementById("feedback"),
         lobbyOverlay: document.getElementById("lobbyOverlay"),
+        gameOverOverlay: document.getElementById("gameOverOverlay"),
+        goTitle: document.getElementById("goTitle"),
+        goDetail: document.getElementById("goDetail"),
         lobbyStatus: document.getElementById("lobbyStatus"),
         nameInput: document.getElementById("nameInput"),
-        codeInput: document.getElementById("codeInput")
+        codeInput: document.getElementById("codeInput"),
+        dragGhost: document.getElementById("dragGhost"),
+        btnSound: document.getElementById("btnSound")
       };
 
+      // WebAudio synth sound effects (no external files needed)
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!state.soundOn) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+      function sfx(freq, dur = 0.09, type = "triangle", gainVal = 0.08, slideTo = null) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        try {
+          const t = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.exponentialRampToValueAtTime(gainVal, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(t); osc.stop(t + dur + 0.02);
+        } catch (_) {}
+      }
+      function sfxDrop() { sfx(580, 0.07, "triangle", 0.07, 820); }
+      function sfxOk() { sfx(523, 0.1, "triangle", 0.09); setTimeout(() => sfx(784, 0.16, "triangle", 0.09), 90); }
+      function sfxBad() { sfx(240, 0.14, "sawtooth", 0.08, 120); }
+      function sfxKO() { sfx(220, 0.22, "sawtooth", 0.1, 70); }
+
       function heartsText(hp) {
-        const full = Math.floor(hp);
-        const half = (hp - full) >= 0.5 ? 1 : 0;
-        return "♥".repeat(full) + (half ? "♡" : "") + ` (${hp.toFixed(1)})`;
+        const safe = Math.max(0, Math.min(MAX_HP, hp));
+        const full = Math.floor(safe);
+        const half = (safe - full) >= 0.5 ? 1 : 0;
+        return "♥".repeat(full) + (half ? "♡" : "") + ` (${safe.toFixed(1)})`;
       }
 
       function renderHud() {
@@ -342,6 +487,27 @@
         el.pVolt.textContent = `⚡ ${state.volt}`;
         el.rivalHud.textContent = `${state.rivalName}: ${state.rivalHp.toFixed(1)}♥ | ${state.rivalScore}`;
         el.roomBadge.textContent = state.mode === "online" ? `ROOM: ${state.room}` : "OFFLINE";
+      }
+
+      function checkGameOver() {
+        if (state.gameOver) return true;
+        if (state.hp <= 0) {
+          state.gameOver = true;
+          sfxKO();
+          el.goTitle.textContent = "HP หมด — จบเกม!";
+          el.goDetail.textContent = `คะแนนของคุณ: ${state.score}/${TARGET_SCORE} | ไฟฟ้า: ⚡${state.volt}`;
+          el.gameOverOverlay.classList.remove("hidden");
+          return true;
+        }
+        if (state.score >= TARGET_SCORE) {
+          state.gameOver = true;
+          sfxOk();
+          el.goTitle.textContent = "YOU WIN!";
+          el.goDetail.textContent = `ทำครบ ${TARGET_SCORE} แต้ม! เลือดคงเหลือ ${state.hp.toFixed(1)}♥`;
+          el.gameOverOverlay.classList.remove("hidden");
+          return true;
+        }
+        return false;
       }
 
       function makeLocalDeck(idx) {
@@ -361,18 +527,71 @@
         renderHand();
       }
 
-      function togglePick(cardId) {
-        if (!state.deck) return;
-        const exists = state.picked.includes(cardId);
-        if (exists) {
-          state.picked = state.picked.filter(id => id !== cardId);
-        } else {
-          if (state.picked.length >= state.deck.pick) {
-            state.picked.shift();
-          }
-          state.picked.push(cardId);
+      function placeCardInZone(cardId) {
+        if (!state.deck || state.gameOver) return;
+        if (state.picked.includes(cardId)) return;
+        if (state.picked.length >= state.deck.pick) {
+          state.picked.shift();
         }
+        state.picked.push(cardId);
+        sfxDrop();
         renderHand();
+      }
+
+      function removeCardFromZone(cardId) {
+        state.picked = state.picked.filter(id => id !== cardId);
+        sfx(420, 0.06, "sine", 0.06);
+        renderHand();
+      }
+
+      function attachPointerDrag(cardEl, cardData) {
+        let dragging = false;
+        let startX = 0, startY = 0;
+
+        const onMove = (ev) => {
+          const dx = ev.clientX - startX;
+          const dy = ev.clientY - startY;
+          if (!dragging && Math.hypot(dx, dy) > 8) {
+            dragging = true;
+            cardEl.classList.add("dragging");
+            el.dragGhost.textContent = `${cardData.art} ${cardData.name}`;
+            el.dragGhost.style.display = "flex";
+          }
+          if (!dragging) return;
+          el.dragGhost.style.left = ev.clientX + "px";
+          el.dragGhost.style.top = ev.clientY + "px";
+
+          const rect = el.dropZone.getBoundingClientRect();
+          const over = ev.clientX >= rect.left && ev.clientX <= rect.right &&
+                       ev.clientY >= rect.top && ev.clientY <= rect.bottom;
+          el.dropZone.classList.toggle("drag-over", over);
+        };
+
+        const onUp = (ev) => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+          el.dragGhost.style.display = "none";
+          cardEl.classList.remove("dragging");
+          el.dropZone.classList.remove("drag-over");
+
+          if (dragging) {
+            const rect = el.dropZone.getBoundingClientRect();
+            const over = ev.clientX >= rect.left && ev.clientX <= rect.right &&
+                         ev.clientY >= rect.top && ev.clientY <= rect.bottom;
+            if (over) placeCardInZone(cardData.id);
+          }
+        };
+
+        cardEl.addEventListener("pointerdown", (ev) => {
+          if (ev.button !== 0 && ev.pointerType === "mouse") return;
+          ensureAudio();
+          startX = ev.clientX;
+          startY = ev.clientY;
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
+        });
       }
 
       function renderHand() {
@@ -386,24 +605,21 @@
           const chip = document.createElement("button");
           chip.className = "slot-chip";
           chip.textContent = `${c.art} ${c.name} ✕`;
-          chip.onclick = () => togglePick(id);
+          chip.onclick = () => removeCardFromZone(id);
           el.slotRow.appendChild(chip);
         });
 
         el.handGrid.innerHTML = "";
         deck.cards.forEach(c => {
+          const inZone = state.picked.includes(c.id);
           const card = document.createElement("div");
-          card.className = "card" + (state.picked.includes(c.id) ? " selected" : "");
-          card.draggable = true;
+          card.className = "card" + (inZone ? " selected" : "");
           card.innerHTML = `
             <div class="card-art">${c.art}</div>
             <div class="card-name">${c.name}</div>
             <div class="card-tag">${c.tag}</div>
           `;
-          card.onclick = () => togglePick(c.id);
-          card.addEventListener("dragstart", ev => {
-            ev.dataTransfer.setData("text/plain", c.id);
-          });
+          attachPointerDrag(card, c);
           el.handGrid.appendChild(card);
         });
       }
@@ -414,10 +630,17 @@
         el.dropZone.classList.add(ok ? "fx-ok" : "fx-bad");
         el.feedback.className = "feedback " + (ok ? "ok" : "bad");
         el.feedback.textContent = text;
+        if (ok) sfxOk(); else sfxBad();
       }
 
       function endTurn() {
-        if (!state.deck) return;
+        if (!state.deck || state.gameOver) return;
+        if (state.picked.length === 0) {
+          sfxBad();
+          el.feedback.className = "feedback bad";
+          el.feedback.textContent = "ต้องลากการ์ดวางบนช่องคำตอบก่อนกดจบเทิร์น!";
+          return;
+        }
         if (state.mode === "online" && state.ws && state.ws.readyState === WebSocket.OPEN) {
           state.ws.send(JSON.stringify({ type: "end_turn", pickedIds: state.picked }));
           return;
@@ -430,11 +653,11 @@
           state.score += 1;
           state.volt += 1;
           state.hp = Math.min(MAX_HP, Number((state.hp + 0.5).toFixed(1)));
-          triggerFx(true, `ถูกต้อง! +1 แต้ม, ⚡+1, ฟื้นเลือด +0.5 หัวใจ — ${state.deck.explain}`);
+          triggerFx(true, `ถูกต้อง! +1 แต้ม, ⚡+1, ฟื้นเลือด +0.5♥ — ${state.deck.explain}`);
         } else {
           state.score = Math.max(0, state.score - 1);
           state.hp = Math.max(0, Number((state.hp - 1.0).toFixed(1)));
-          triggerFx(false, `ผิด! โดนโจมตี -1.0 หัวใจ, -1 แต้ม — ${state.deck.explain}`);
+          triggerFx(false, `ผิด! โดนโจมตี -1.0♥, -1 แต้ม — ${state.deck.explain}`);
         }
 
         if (Math.random() < 0.55) state.rivalScore += 1;
@@ -442,6 +665,7 @@
 
         state.round += 1;
         renderHud();
+        if (checkGameOver()) return;
         loadDeck(makeLocalDeck(state.round));
       }
 
@@ -463,20 +687,27 @@
             state.mode = "online";
             state.room = m.code;
             state.rivalName = (m.opponent && m.opponent.name) || "RIVAL";
-            state.hp = MAX_HP; state.score = 0; state.volt = 0;
+            state.hp = MAX_HP; state.score = 0; state.volt = 0; state.gameOver = false;
             el.lobbyOverlay.classList.add("hidden");
+            el.gameOverOverlay.classList.add("hidden");
             renderHud();
             loadDeck(m.deck);
           } else if (m.type === "turn_result") {
             state.hp = m.hp; state.score = m.score; state.volt = m.volt;
-            triggerFx(m.ok, m.ok ? `ถูกต้อง! ฟื้นเลือด +0.5 — ${m.explain}` : `ผิด! โดนโจมตี -1.0 — ${m.explain}`);
+            triggerFx(m.ok, m.ok ? `ถูกต้อง! ฟื้นเลือด +0.5♥ — ${m.explain}` : `ผิด! โดนโจมตี -1.0♥ — ${m.explain}`);
             renderHud();
+            if (checkGameOver()) return;
             loadDeck(m.nextDeck);
           } else if (m.type === "opponent_state") {
             state.rivalName = m.name;
             state.rivalHp = m.hp;
             state.rivalScore = m.score;
             renderHud();
+          } else if (m.type === "match_end") {
+            state.gameOver = true;
+            el.goTitle.textContent = m.winner === name ? "YOU WIN!" : "GAME OVER";
+            el.goDetail.textContent = `ผู้ชนะ: ${m.winner}`;
+            el.gameOverOverlay.classList.remove("hidden");
           } else if (m.type === "room_error") {
             el.lobbyStatus.textContent = m.message;
           }
@@ -486,24 +717,30 @@
         };
       }
 
-      el.dropZone.addEventListener("dragover", ev => { ev.preventDefault(); el.dropZone.classList.add("drag-over"); });
-      el.dropZone.addEventListener("dragleave", () => el.dropZone.classList.remove("drag-over"));
-      el.dropZone.addEventListener("drop", ev => {
-        ev.preventDefault();
-        el.dropZone.classList.remove("drag-over");
-        const id = ev.dataTransfer.getData("text/plain");
-        if (id && !state.picked.includes(id)) togglePick(id);
-      });
+      function resetSolo() {
+        state.mode = "solo";
+        state.hp = MAX_HP; state.score = 0; state.volt = 0;
+        state.rivalHp = MAX_HP; state.rivalScore = 0;
+        state.gameOver = false;
+        el.lobbyOverlay.classList.add("hidden");
+        el.gameOverOverlay.classList.add("hidden");
+        renderHud();
+        loadDeck(makeLocalDeck(state.round));
+      }
 
+      document.getElementById("btnSound").onclick = () => {
+        state.soundOn = !state.soundOn;
+        el.btnSound.textContent = state.soundOn ? "🔊 ON" : "🔇 OFF";
+        if (state.soundOn) sfxDrop();
+      };
       document.getElementById("btnClearPick").onclick = () => { state.picked = []; renderHand(); };
       document.getElementById("btnEndTurn").onclick = endTurn;
       document.getElementById("btnLobby").onclick = () => el.lobbyOverlay.classList.remove("hidden");
-      document.getElementById("btnSolo").onclick = () => {
-        state.mode = "solo";
-        state.hp = MAX_HP; state.score = 0; state.volt = 0; state.rivalHp = MAX_HP; state.rivalScore = 0;
-        el.lobbyOverlay.classList.add("hidden");
-        renderHud();
-        loadDeck(makeLocalDeck(state.round));
+      document.getElementById("btnSolo").onclick = resetSolo;
+      document.getElementById("btnRestart").onclick = resetSolo;
+      document.getElementById("btnBackLobby").onclick = () => {
+        el.gameOverOverlay.classList.add("hidden");
+        el.lobbyOverlay.classList.remove("hidden");
       };
       document.getElementById("btnCreate").onclick = () => {
         const code = (el.codeInput.value || "SP" + Math.floor(1000 + Math.random() * 9000)).toUpperCase();
