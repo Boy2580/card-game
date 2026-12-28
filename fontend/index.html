@@ -309,7 +309,7 @@
         <div class="tag-sticker st-gold" style="align-self:center; font-size:15px;">ATRIS QUIZ DUEL</div>
         <div style="font-size:12.5px; font-weight:700; line-height:1.55;">
           • UI สไตล์ <b>ATRIS Sticker</b> + เสียงซินธ์/เอฟเฟกต์ WebAudio<br/>
-          • <b>ต้องลากการ์ดวางบนช่องคำตอบ</b> (รองรับทัชสกรีนมือถือ)<br/>
+          • <b>ลากการ์ดวางกี่ใบก็ได้</b> (ห้ามมีใบผิด) • คะแนนตามจำนวนใบที่ถูก<br/>
           • ตอบถูก: เอฟเฟกต์เขียว, +1 แต้ม, ⚡+1, <b>ฟื้นเลือด +0.5 หัวใจ</b> (สูงสุด 5.0)<br/>
           • ตอบผิด: เอฟเฟกต์แดง, โดนโจมตี -1.0 หัวใจ, -1 แต้ม • <b>HP หมด = จบเกม!</b>
         </div>
@@ -530,9 +530,6 @@
       function placeCardInZone(cardId) {
         if (!state.deck || state.gameOver) return;
         if (state.picked.includes(cardId)) return;
-        if (state.picked.length >= state.deck.pick) {
-          state.picked.shift();
-        }
         state.picked.push(cardId);
         sfxDrop();
         renderHand();
@@ -597,7 +594,7 @@
       function renderHand() {
         const deck = state.deck;
         if (!deck) return;
-        el.pickBadge.textContent = `เลือก ${state.picked.length}/${deck.pick}`;
+        el.pickBadge.textContent = `วางแล้ว ${state.picked.length} ใบ (เป้า ${deck.pick})`;
         el.slotRow.innerHTML = "";
         state.picked.forEach(id => {
           const c = deck.cards.find(x => x.id === id);
@@ -645,19 +642,22 @@
           state.ws.send(JSON.stringify({ type: "end_turn", pickedIds: state.picked }));
           return;
         }
-        const okIds = new Set(state.deck.cards.filter(c => c.ok).map(c => c.id));
-        const pickedSet = new Set(state.picked);
-        const isExact = pickedSet.size === okIds.size && [...okIds].every(id => pickedSet.has(id));
+        const cardMap = new Map(state.deck.cards.map(c => [c.id, c]));
+        const pickedCards = state.picked.map(id => cardMap.get(id)).filter(Boolean);
+        const wrongCards = pickedCards.filter(c => !c.ok);
+        const correctCards = pickedCards.filter(c => c.ok);
+        const isValid = wrongCards.length === 0 && correctCards.length > 0;
 
-        if (isExact) {
-          state.score += 1;
-          state.volt += 1;
+        if (isValid) {
+          const gained = correctCards.length;
+          state.score += gained;
+          state.volt += gained;
           state.hp = Math.min(MAX_HP, Number((state.hp + 0.5).toFixed(1)));
-          triggerFx(true, `ถูกต้อง! +1 แต้ม, ⚡+1, ฟื้นเลือด +0.5♥ — ${state.deck.explain}`);
+          triggerFx(true, `ถูกต้อง! (ไม่มีใบผิด ${gained} ใบ) +${gained} แต้ม, ⚡+${gained}, ฟื้นเลือด +0.5♥ — ${state.deck.explain}`);
         } else {
           state.score = Math.max(0, state.score - 1);
           state.hp = Math.max(0, Number((state.hp - 1.0).toFixed(1)));
-          triggerFx(false, `ผิด! โดนโจมตี -1.0♥, -1 แต้ม — ${state.deck.explain}`);
+          triggerFx(false, `ผิด! (มีใบผิด ${wrongCards.length} ใบ) โดนโจมตี -1.0♥, -1 แต้ม — ${state.deck.explain}`);
         }
 
         if (Math.random() < 0.55) state.rivalScore += 1;

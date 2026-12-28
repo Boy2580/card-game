@@ -11,9 +11,7 @@ import struct
 
 HOST = os.environ.get("HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "8080"))
-
-BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-HTML_PATH = os.path.join(BASE_DIR, "frontend", "spire-quiz-duel.html")
+HTML_FILE = os.environ.get("HTML_FILE", "spire-quiz-duel.html")
 
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
@@ -55,7 +53,7 @@ QUIZ_BANK = [
             {"id": "c2", "name": "หายใจ 4-4-4", "tag": "สติ", "art": "🌬️", "ok": True},
             {"id": "c3", "name": "ลองเสพเพิ่ม", "tag": "อันตราย", "art": "🚫", "ok": False},
             {"id": "c4", "name": "รับฝากของแปลก", "tag": "เสี่ยง", "art": "📦", "ok": False},
-            {"id": "c5", "name": "ดื่มเหล้ากลบ", "tag": "ซ้ำเติม", "art": "🍻", "ok": False},
+            {"id": "c5", "name": "ดื่มเหล้ากลบ", "tag": "ซ้ำเติม", "ok": False},
             {"id": "c6", "name": "อดนอนหนัก", "tag": "ทรุด", "art": "😵", "ok": False},
         ],
         "explain": "การขอคำปรึกษา (1165) และการฝึกหายใจมีสติช่วยลดแรงกระตุ้นได้จริง"
@@ -208,12 +206,14 @@ def handle_ws(conn, addr):
                     if not room:
                         continue
                     deck = room["deck"]
-                    ok_ids = {c["id"] for c in deck["cards"] if c["ok"]}
-                    picked_set = set(picked_ids)
-                    is_exact = (picked_set == ok_ids) and (len(picked_set) == deck["pick"])
+                    card_map = {c["id"]: c for c in deck["cards"]}
+                    picked_cards = [card_map[i] for i in picked_ids if i in card_map]
+                    wrong_count = sum(1 for c in picked_cards if not c["ok"])
+                    correct_count = sum(1 for c in picked_cards if c["ok"])
+                    is_exact = (wrong_count == 0 and correct_count > 0)
                     if is_exact:
-                        client["score"] += 1
-                        client["volt"] += 1
+                        client["score"] += correct_count
+                        client["volt"] += correct_count
                         client["hp"] = min(5.0, round(client["hp"] + 0.5, 1))
                         delta_hp = 0.0
                     else:
@@ -280,21 +280,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             handle_ws(self.connection, self.client_address)
             return
-
         if self.path in ("/", "/index.html"):
-            try:
-                with open(HTML_PATH, "rb") as f:
-                    body = f.read()
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-                return
-            except FileNotFoundError:
-                self.send_error(404, "spire-quiz-duel.html not found")
-                return
-
+            self.path = "/" + HTML_FILE
         return super().do_GET()
 
     def log_message(self, fmt, *args):
@@ -305,5 +292,5 @@ class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 if __name__ == "__main__":
     srv = ThreadedHTTPServer((HOST, PORT), Handler)
-    print(f"Spire Quiz Duel Server running at http://{HOST}:{PORT} (serving {HTML_PATH})")
+    print(f"Spire Quiz Duel Server running at http://{HOST}:{PORT} (serving {HTML_FILE})")
     srv.serve_forever()
